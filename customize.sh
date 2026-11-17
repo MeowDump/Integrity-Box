@@ -18,7 +18,15 @@ mkdir -p "$LOG_DIR" || true
 mkdir -p "$MEOW" || true
 mkdir -p "$TRICKY" || true
 mkdir -p "$BOOT" || true
-touch "$FLAG/keyswitch"
+
+# Installation default, guarded so that an upgrade keeps the choice made in the WebUI.
+# The test cannot rely on the module directory here: the id became playintegrityfix and
+# the migration further down removes the old directory, so "$MEOW/service.sh" reports a
+# fresh installation on every upgrade. integrity_box_ui_settings is the marker used by
+# the settings copy below, and it is the state that survives a flash.
+if [ ! -f "$MEOW/service.sh" ] && [ ! -f "$FLAG/integrity_box_ui_settings" ]; then
+    touch "$FLAG/keyswitch"
+fi
 
 debug() {
     echo "$1" | tee -a "$INSTALL_LOG"
