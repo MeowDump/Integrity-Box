@@ -229,10 +229,10 @@ fi
 if [ -f "$BOX/autopilot" ]; then
     (
         while true; do
-            last=$(cat $BOX/daemon_heartbeat 2>/dev/null || echo "0")
-            now=$(date +%s)
-            
-            if [ $((now - last)) -gt 180 ]; then
+            # Nothing writes a heartbeat file; check the daemon's lock PID instead
+            pid=$(cat "$BOX/AutoPilot/emergency-monitor.lock/pid" 2>/dev/null)
+
+            if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
                 rm -rf $BOX/autorun.lockdir $BOX/.executing 2>/dev/null
                 sh "$SCRIPT/autopilot.sh" >/dev/null 2>&1 &
             fi
