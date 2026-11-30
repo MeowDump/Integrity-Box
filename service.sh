@@ -220,23 +220,37 @@ fi
 
 resetprop --compact >/dev/null 2>&1 || true
 
-# Stop daemon if needed 
-if [ -f "$BOX/rukja" ]; then
-    exit 0
-fi
-
 # Daemon watchdog
 if [ -f "$BOX/autopilot" ]; then
     (
-        while true; do
-            last=$(cat $BOX/daemon_heartbeat 2>/dev/null || echo "0")
-            now=$(date +%s)
-            
-            if [ $((now - last)) -gt 180 ]; then
-                rm -rf $BOX/autorun.lockdir $BOX/.executing 2>/dev/null
-                sh "$SCRIPT/autopilot.sh" >/dev/null 2>&1 &
+        AP_LOCK="/data/adb/Box-Brain/AutoPilot/emergency-monitor.lock/pid"
+        HEARTBEAT="$BOX/daemon_heartbeat"
+
+        while :; do
+            daemon_pid=""
+            if [ -r "$AP_LOCK" ]; then
+                daemon_pid=$(cat "$AP_LOCK" 2>/dev/null)
+                case "$daemon_pid" in
+                    *[!0-9]*|"") daemon_pid="" ;;
+                esac
             fi
-            
+
+            if [ -n "$daemon_pid" ] && kill -0 "$daemon_pid" 2>/dev/null; then
+                # Daemon process exists. Avoid duplicate launches.
+                :
+            else
+                # No valid live daemon PID. Check heartbeat before relaunch.
+                last=$(cat "$HEARTBEAT" 2>/dev/null)
+                case "$last" in
+                    *[!0-9]*|"") last=0 ;;
+                esac
+
+                now=$(date +%s)
+                if [ "$last" -eq 0 ] || [ $((now - last)) -gt 180 ]; then
+                    sh "$SCRIPT/autopilot.sh" >/dev/null 2>&1 &
+                fi
+            fi
+
             sleep 60
         done
     ) &
