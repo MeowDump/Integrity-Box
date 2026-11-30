@@ -24,6 +24,7 @@ for _f in \
     "$boot/hash.sh" \
     "$boot/lineage.sh" \
     "$boot/.box_cleanup.sh" \
+    "$backend/custom_pif.sh" \
     "$backend/teesim.sh" \
     "$backend/susfiles.sh" \
     "$backend/PID.sh" \
