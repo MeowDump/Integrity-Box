@@ -1222,13 +1222,11 @@ function applyMinimalSimplicity(enabled){
   if(toggle)toggle.checked=active;
 }
 function setMinimalSettingsCardsHidden(hidden){
-  const launcher=document.getElementById("minimal-action-launcher");
-  if(!launcher)return;
-  launcher.querySelectorAll(".minimal-description-setting").forEach(setting=>{
-    setting.hidden=!!hidden;
-    setting.classList.toggle("hidden",!!hidden);
-    if(hidden)setting.style.setProperty("display","none","important");
-    else setting.style.removeProperty("display");
+  const settings=document.querySelectorAll("#minimal-simplicity-setting,#minimal-description-setting");
+  settings.forEach(setting=>{
+    setting.hidden=false;
+    setting.classList.remove("hidden");
+    setting.style.removeProperty("display");
   });
 }
 
@@ -1245,20 +1243,10 @@ function setMinimalAllActions(enabled){
     try{hideDescriptions=localStorage.getItem("ibMinimalHideTileDescriptions")!=="0"}catch{hideDescriptions=true}
     let simplicityEnabled=false;
     try{simplicityEnabled=localStorage.getItem("ibMinimalSimplicityMode")==="1"}catch{simplicityEnabled=false}
-    const simplicityControl=document.createElement("section");
-    simplicityControl.className="minimal-description-setting minimal-simplicity-setting";
-    simplicityControl.innerHTML='<div class="minimal-setting-copy"><strong>Simplicity Mode</strong><small>Show only essential features in Minimal UI.</small></div><label class="switch minimal-setting-switch"><input id="minimal-simplicity-toggle" type="checkbox" aria-label="Simplicity Mode"><span></span></label>';
-    minimalActionLauncher.appendChild(simplicityControl);
-    const simplicityToggle=simplicityControl.querySelector("input");
-    simplicityToggle.checked=simplicityEnabled;
-    simplicityToggle.addEventListener("change",()=>applyMinimalSimplicity(simplicityToggle.checked));
-    const descriptionControl=document.createElement("section");
-    descriptionControl.className="minimal-description-setting";
-    descriptionControl.innerHTML='<div class="minimal-setting-copy"><strong>Hide Tile Description</strong><small>Hide the supporting text beneath each tile title.</small></div><label class="switch minimal-setting-switch"><input id="minimal-description-toggle" type="checkbox" aria-label="Hide tile descriptions"><span></span></label>';
-    minimalActionLauncher.appendChild(descriptionControl);
-    const descriptionToggle=descriptionControl.querySelector("input");
-    descriptionToggle.checked=hideDescriptions;
-    descriptionToggle.addEventListener("change",()=>applyMinimalTileDescriptions(descriptionToggle.checked));
+    const simplicityToggle=document.getElementById("minimal-simplicity-toggle");
+    if(simplicityToggle){simplicityToggle.checked=simplicityEnabled;simplicityToggle.onchange=()=>applyMinimalSimplicity(simplicityToggle.checked)}
+    const descriptionToggle=document.getElementById("minimal-description-toggle");
+    if(descriptionToggle){descriptionToggle.checked=hideDescriptions;descriptionToggle.onchange=()=>applyMinimalTileDescriptions(descriptionToggle.checked)}
     document.documentElement.classList.toggle("minimal-hide-descriptions",hideDescriptions);
     const languageSection=document.querySelector("#tab-more .language-setting-row")?.closest(".list-section");
     const sections=Array.from(document.querySelectorAll("#tab-home .list-section, #tab-tools .list-section, #tab-more .list-section"))
@@ -1289,15 +1277,24 @@ function setMinimalAllActions(enabled){
       if(languageSelect)languageSelect.value=uiSettings.lang||'en';
     }
     home.appendChild(minimalActionLauncher);
-    const integrityCard=document.getElementById("home-integrity-card");
-    const settingsHidden=!!integrityCard?.classList.contains("collapsed");
-    setMinimalSettingsCardsHidden(settingsHidden);
     applyMinimalSimplicity(simplicityEnabled);
     attachButtonListeners();
   }else if(minimalActionLauncher){
     minimalActionLauncher.remove();
     minimalActionLauncher=null;
   }
+}
+
+function initializeMinimalInterfaceToggles(){
+  let hideDescriptions=true,simplicityEnabled=false;
+  try{hideDescriptions=localStorage.getItem("ibMinimalHideTileDescriptions")!=="0"}catch{}
+  try{simplicityEnabled=localStorage.getItem("ibMinimalSimplicityMode")==="1"}catch{}
+  const desc=document.getElementById("minimal-description-toggle");
+  const simple=document.getElementById("minimal-simplicity-toggle");
+  if(desc){desc.checked=hideDescriptions;desc.addEventListener("change",()=>applyMinimalTileDescriptions(desc.checked))}
+  if(simple){simple.checked=simplicityEnabled;simple.addEventListener("change",()=>applyMinimalSimplicity(simple.checked))}
+  document.documentElement.classList.toggle("minimal-hide-descriptions",hideDescriptions);
+  applyMinimalSimplicity(simplicityEnabled);
 }
 
 const CUSTOM_FONT_PATH="/data/adb/modules/integrity-box/webroot/custom.ttf";
@@ -1785,6 +1782,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   try{await (window.__ibI18nReady||Promise.resolve())}catch{}
   try{await loadUISettings()}catch{}
   try{await runKsuNextCompatibility()}catch{}
+  try{await runShell(`if [ -f ${shellQuote(`${MODDIR}/status.sh`)} ]; then sh ${shellQuote(`${MODDIR}/status.sh`)}; fi`)}catch(e){console.warn("status.sh execution failed:",e.message)}
   try{await updateKsuNextStatus()}catch{}
   try{if(window.i18nSetLanguage&&uiSettings.lang!==window.__ibI18nState?.lang)await window.i18nSetLanguage(uiSettings.lang)}catch{}
   hideIntro();
@@ -1792,6 +1790,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   try{refreshKeyboxStatus(true)}catch(e){console.error("keybox status",e)}
   try{updateModuleVersion().then(version=>{if(!version)setTimeout(updateModuleVersion,900)}).catch(e=>console.error("module version",e))}catch(e){console.error("module version",e)}
   try{initTabs()}catch(e){console.error("initTabs",e)}
+  try{initializeMinimalInterfaceToggles()}catch(e){console.error("minimal interface toggles",e)}
   try{initHomeSubtabs()}catch(e){console.error("initHomeSubtabs",e)}
   try{initExtractPage()}catch(e){console.error("initExtractPage",e)}
   try{initInterfaceSettings()}catch(e){console.error("initInterfaceSettings",e)}
