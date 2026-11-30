@@ -72,14 +72,13 @@ TARGET_BACKUP="$TRICKY_STORE/target.txt.bak"
 # Delete files and directories
 delete_file "$KEYBOX"
 delete_file "$TARGET"
-delete_file /data/adb/shamiko/whitelist
-delete_file /data/adb/nohello/whitelist
 delete_file /data/adb/modules/integrity-box
 delete_file /data/adb/Box-Brain
 delete_file /data/adb/service.d/hash.sh
 delete_file /data/adb/service.d/lineage.sh
 delete_file /data/adb/service.d/prop.sh
 delete_file /data/adb/service.d/shamiko.sh
+delete_file /data/adb/modules/hosts #addon for magisk
 
 # Restore backups
 restore_backup "$TARGET_BACKUP" "$TARGET"
