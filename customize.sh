@@ -9,6 +9,7 @@ SCRIPT="$MODPATH/webroot/common_scripts"
 MEOW="/data/adb/modules/integrity-box"
 BRAND=$(getprop ro.product.system.brand)
 TRICKY="/data/adb/tricky_store"
+BOOT="/data/adb/service.d"
 
 mkdir -p "$FLAG" || true
 mkdir -p "$FLAG/PIF" || true
@@ -16,11 +17,8 @@ mkdir -p "$FLAG/TrickyBox" || true
 mkdir -p "$LOG_DIR" || true
 mkdir -p "$MEOW" || true
 mkdir -p "$TRICKY" || true
+mkdir -p "$BOOT" || true
 touch "$FLAG/keyswitch"
-
-if [ -z "$(ls -A "$FLAG/PIF" 2>/dev/null)" ] || [ "$BRAND" != "google" ]; then
-    touch "$FLAG/PIF/bluejay"
-fi
 
 debug() {
     echo "$1" | tee -a "$INSTALL_LOG"
@@ -55,58 +53,100 @@ setup_environment() {
 }
 
 magisk_resetprop_rs() {
-    local dir="$1"
-    local arch fallback
-
-    # Remove IB bundled Resetprop-RS binaries
-    # if Magisk is not installed.
+    # Drop Resetprop-RS if Magisk is unavailable.
     if [ ! -f /data/adb/magisk/magisk ]; then
-        rm -f "$dir"/resetprop-*
+        rm -rf "$MODPATH/resetprop-rs"
         return 0
     fi
+}
 
-    case "$(getprop ro.product.cpu.abi)" in
-        arm64-v8a)
-            arch="arm64-v8a"
-            fallback="armeabi-v7a"
-            ;;
-        armeabi-v7a)
-            arch="armeabi-v7a"
-            fallback=""
-            ;;
-        x86_64)
-            arch="x86_64"
-            fallback="x86"
-            ;;
-        x86)
-            arch="x86"
-            fallback=""
-            ;;
-        *)
-            arch="arm64-v8a"
-            fallback="armeabi-v7a"
-            ;;
-    esac
+tricky_box() {
+  # Architecture handling
+  case "$ARCH" in
+    arm64) ABI_DIR="arm64-v8a" ;;
+    arm) ABI_DIR="armeabi-v7a" ;;
+    x64) ABI_DIR="x86_64" ;;
+    x86) ABI_DIR="x86" ;;
+    *) abort "! Unsupported architecture: $ARCH" ;;
+  esac
 
-    debug " ✦ Configuring Resetprop-RS"
+  debug " ✦ Device platform: $ARCH"
+  debug " ✦ Using ABI dir: $ABI_DIR"
 
-    for f in "$dir"/resetprop-*; do
-        [ -f "$f" ] || continue
+  LIB_DIR="$MODPATH/lib/$ABI_DIR"
 
-        local name
-        name=$(basename "$f")
+  # Verify required files
+  if [ ! -f "$LIB_DIR/libTrickyStoreOSS.so" ] || [ ! -f "$LIB_DIR/libinject.so" ]; then
+    abort "! Required libraries not found in $LIB_DIR"
+  fi
 
-        case "$name" in
-            "resetprop-${arch}"|"resetprop-${fallback}")
-                chmod +x "$f"
-                debug " ✔ Kept ${name}"
-                ;;
-            *)
-                rm -f "$f"
-                debug " ✗ Dropped ${name}"
-                ;;
-        esac
+  debug " ✦ Installing libraries"
+
+  if ! mv "$LIB_DIR/libTrickyStoreOSS.so" "$MODPATH/libTrickyStoreOSS.so"; then
+    abort "! Failed to move libTrickyStoreOSS.so"
+  fi
+
+  if ! mv "$LIB_DIR/libinject.so" "$MODPATH/inject"; then
+    abort "! Failed to move libinject.so"
+  fi
+
+  if ! chmod 755 "$MODPATH/inject" "$MODPATH/libTrickyStoreOSS.so"; then
+    abort "! Failed to set permissions"
+  fi
+
+  rm -rf "$MODPATH/lib"
+
+  debug " ✦ Libraries installed successfully"
+}
+
+update_boot_scripts() {
+    local src="$SCRIPT/boot"
+
+    mkdir -p "$BOOT" || return 1
+
+    for name in prop.sh lineage.sh hash.sh .box_cleanup.sh tricky.sh; do
+        if [ -f "$src/$name" ]; then
+            cp -f "$src/$name" "$BOOT/$name" || {
+                debug " ✗ Failed to update $name"
+                return 1
+            }
+            chmod 755 "$BOOT/$name"
+        else
+            debug " ✗ Missing source script: $src/$name"
+        fi
     done
+
+    return 0
+}
+
+generate_hosts_block() {
+    HOSTS_SOURCE="/system/etc/hosts"
+    HOSTS_TARGET="$MODPATH/system/etc/hosts"
+    TMP_HOSTS="$MODPATH/hosts.tmp"
+
+    mkdir -p "$MODPATH/system/etc" || return 1
+
+    if [ -f "$HOSTS_SOURCE" ]; then
+        awk '
+        {
+            remove = 0
+            for (i = 2; i <= NF; i++) {
+                if ($i == "protectt.ai" || $i == "t7.protectt.ai") {
+                    remove = 1
+                }
+            }
+            if (!remove) print
+        }
+        ' "$HOSTS_SOURCE" > "$TMP_HOSTS" || return 1
+    else
+        printf "127.0.0.1 localhost\n::1 ip6-localhost\n" > "$TMP_HOSTS" || return 1
+    fi
+
+    printf "\n0.0.0.0 protectt.ai\n0.0.0.0 t7.protectt.ai\n" >> "$TMP_HOSTS" || return 1
+
+    mv "$TMP_HOSTS" "$HOSTS_TARGET" || return 1
+
+    return 0
 }
 
 manage_safemode() {
@@ -361,7 +401,6 @@ enable_recommended_settings() {
     touch "$FLAG/PIF/skip_json"
     touch "$FLAG/PIF/skip_key"
     touch "$FLAG/PIF/advanced"
-    touch "$FLAG/PIF/custom-pif"
 }
 
 display_footer() {
@@ -377,85 +416,19 @@ display_footer() {
     debug " "
 }
 
-generate_hosts_block() {
-    HOSTS_SOURCE="/system/etc/hosts"
-    HOSTS_TARGET="$MODPATH/system/etc/hosts"
-    TMP_HOSTS="$MODPATH/hosts.tmp"
-
-    mkdir -p "$MODPATH/system/etc" || return 1
-
-    if [ -f "$HOSTS_SOURCE" ]; then
-        awk '
-        {
-            remove = 0
-            for (i = 2; i <= NF; i++) {
-                if ($i == "protectt.ai" || $i == "t7.protectt.ai") {
-                    remove = 1
-                }
-            }
-            if (!remove) print
-        }
-        ' "$HOSTS_SOURCE" > "$TMP_HOSTS" || return 1
-    else
-        printf "127.0.0.1 localhost\n::1 ip6-localhost\n" > "$TMP_HOSTS" || return 1
-    fi
-
-    printf "\n0.0.0.0 protectt.ai\n0.0.0.0 t7.protectt.ai\n" >> "$TMP_HOSTS" || return 1
-
-    mv "$TMP_HOSTS" "$HOSTS_TARGET" || return 1
-
-    return 0
-}
-
-install_tricky_backend() {
-    if [ -d "/data/adb/modules/oh_my_keymint" ] ||
-       [ -d "/data/adb/modules/tricky_store" ] ||
-       [ -d "/data/adb/modules/teesim" ]; then
-        return 0
-    fi
-
-    BACKEND_ZIP="$MODPATH/toolkit/TrickyBox.zip"
-
-    [ -f "$BACKEND_ZIP" ] || return 0
-    
-    debug " ✦ No external attestation modules detected"
-    debug " ✦ Installing built-in Tricky Store"
-
-    if [ -x "/data/adb/magisk/magisk" ]; then
-        /data/adb/magisk/magisk --install-module "$BACKEND_ZIP" >/dev/null 2>&1
-        STATUS=$?
-        [ "$STATUS" -eq 0 ] && debug " ✦ TrickyBox: Successfully installed via Magisk."
-        cleanup
-        debug " ✦ Please don't install Tricky Store or TEEsim or OMK"
-        debug " "
-    elif [ -x "/data/adb/ksu/bin/ksud" ]; then
-        /data/adb/ksu/bin/ksud module install "$BACKEND_ZIP" >/dev/null 2>&1
-        STATUS=$?
-        [ "$STATUS" -eq 0 ] && debug " ✦ TrickyBox: Successfully installed via KernelSU."
-        cleanup
-        debug " ✦ Please don't install Tricky Store or TEEsim or OMK"
-        debug " "
-    elif [ -x "/data/adb/ap/bin/apd" ]; then
-        /data/adb/ap/bin/apd module install "$BACKEND_ZIP" >/dev/null 2>&1
-        STATUS=$?
-        [ "$STATUS" -eq 0 ] && debug " ✦ TrickyBox: Successfully installed via APatch."
-        cleanup
-        debug " ✦ Please don't install Tricky Store or TEEsim or OMK"
-        debug " "
-    fi
-}
-
 install_module() {
-#    check_integrity
+    check_integrity
     prepare_directories
     handle_module_props
     check_boot_hash
     setup_environment
-#    magisk_resetprop_rs "$MODPATH/resetprop-rs"
+    magisk_resetprop_rs
     cleanup
     setup_blacklist
     setup_status
-    install_tricky_backend
+    tricky_box
+    update_boot_scripts
+    generate_hosts_block
 }
 
 chmod +x "$MODPATH/hello.sh"
@@ -518,444 +491,42 @@ if [ ! -f "$MEOW/service.sh" ]; then
     boot_configuration
     detect_rom
     release_source
+    
+    if [ -z "$(ls -A "$FLAG/PIF" 2>/dev/null)" ] || [ "$BRAND" != "google" ]; then
+       touch "$FLAG/PIF/bluejay"
+    fi
 
     sed -i 's/^description=.*/description=> ᴄᴏɴꜰɪɢᴜʀᴇ ᴛʜᴇ ᴍᴏᴅᴜʟᴇ ʙᴇʜᴀᴠɪᴏᴜʀ ʙᴇꜰᴏʀᴇ ʀᴇʙᴏᴏᴛɪɴɢ ʙʏ ᴏᴘᴇɴɪɴɢ ᴛʜᴇ ᴡᴇʙᴜɪ/' "$MEOW/module.prop"
 else
-    sed -i 's/^description=.*/description=> If nobody was watching, nobody was judging, and nobody was there to applaud you, would your life still have a purpose?/' "$MODPATH/module.prop"
+    sed -i 's/^description=.*/description=> Fun Fact: You can pass play integrity without OMK, tricky store or tee simulator module/' "$MODPATH/module.prop"
 fi
 
 if [ -x "/data/adb/magisk/magisk" ]; then
     ADDON_ZIP="$MODPATH/toolkit/Addon.zip"
     debug " ✦ Installing addon assistant"
-    generate_hosts_block
     /data/adb/magisk/magisk --install-module "$ADDON_ZIP" >/dev/null 2>&1
 fi
-
-# Create scripts 
-boot="/data/adb/service.d"
-placeholder="$MODPATH/webroot/common_scripts"
-mkdir -p "$boot"
-
-cat <<'EOF' > "$boot/.box_cleanup.sh"
-#!/system/bin/sh
-
-# This script cleans up leftover files after module ID change.
-#
-# IntegrityBox and PIF now replace each other to avoid conflicts.
-# If a user flashes PIF over IntegrityBox, leftover IntegrityBox files may remain.
-# This script deletes those leftover files and folders, and then deletes itself. 
-# It only runs if IntegrityBox is not installed
-
-PROP_FILE="/data/adb/modules/integrity-box/module.prop"
-REQUIRED_LINE="support=https://t.me/MeowDump"
-LOG_DIR="/data/adb/Box-Brain"
-
-SERVICE_FILES="
-/data/adb/service.d/shamiko.sh
-/data/adb/service.d/prop.sh
-/data/adb/service.d/hash.sh
-/data/adb/service.d/lineage.sh
-"
-
-# Check if the prop file exists and contains the required line
-if [ ! -f "$PROP_FILE" ] || ! grep -Fq "$REQUIRED_LINE" "$PROP_FILE"; then
-    # Delete leftover files if they exist
-    for file in $SERVICE_FILES; do
-        [ -e "$file" ] && rm -rf "$file"
-    done
-
-    # Delete Box-Brain folder if it exists
-    [ -d "$LOG_DIR" ] && rm -rf "$LOG_DIR"
-
-    # Delete this script itself
-    rm -f "$0"
-fi
-EOF
-
-cat <<'EOF' > "$boot/lineage.sh"
-#!/system/bin/sh
-
-MODPATH="/data/adb/modules/integrity-box"
-. $MODPATH/common_func.sh
-
-# Module path and file references
-LOG_DIR="/data/adb/Box-Brain/Integrity-Box-Logs"
-PROP="/data/adb/modules/integrity-box/system.prop"
-
-note() {
-    TS="$(date '+%Y-%m-%d %H:%M:%S')"
-    mkdir -p "$LOG_DIR" 2>/dev/null
-    printf "%s | %s\n" "$TS" "$1" >> "$LOG_DIR/Lineage.log"
-}
-
-# Abort the script & delete flags wen safe mode is active 
-if [ -f "/data/adb/Box-Brain/safemode" ]; then
-    note "$(date '+%Y-%m-%d %H:%M:%S') : Safemode active, script aborted." >> "/data/adb/Box-Brain/Integrity-Box-Logs/safemode.log"
-    safemode_flags
-    exit 1
-fi
-
-# Exit if module is disabled 
-if [ -f "/data/adb/modules/integrity-box/disable" ]; then
-    note "Integrity Box is disabled, exiting..."
-    exit 0
-fi
-
-# Module install path
-export MODPATH="/data/adb/modules/integrity-box"
-
-NO_LINEAGE_FLAG="/data/adb/Box-Brain/NoLineageProp"
-NODEBUG_FLAG="/data/adb/Box-Brain/nodebug"
-TAG_FLAG="/data/adb/Box-Brain/tag"
-
-TMP_PROP="$MODPATH/tmp.prop"
-SYSTEM_PROP="$MODPATH/system.prop"
-> "$TMP_PROP" # clear old temp file
-
-# Build summary of active flags
-FLAGS_ACTIVE=""
-[ -f "$NO_LINEAGE_FLAG" ] && FLAGS_ACTIVE="$FLAGS_ACTIVE NoLineageProp"
-[ -f "$NODEBUG_FLAG" ] && FLAGS_ACTIVE="$FLAGS_ACTIVE nodebug"
-[ -f "$TAG_FLAG" ] && FLAGS_ACTIVE="$FLAGS_ACTIVE tag"
-
-if [ -n "$FLAGS_ACTIVE" ]; then
-    note "Prop sanitization flags active: $FLAGS_ACTIVE"
-    note "Preparing temporary prop file..."
-    getprop | grep "userdebug" >> "$TMP_PROP"
-    getprop | grep "test-keys" >> "$TMP_PROP"
-    getprop | grep "lineage_" >> "$TMP_PROP"
-
-    # Convert Android getprop output from "[key]: [value]" to the
-    # key=value syntax required by system.prop loaders.
-    sed -i 's///g' "$TMP_PROP"
-    sed -i -E 's/^\[([^]]+)\]: \[(.*)\]$/\1=\2/' "$TMP_PROP"
-    sed -i -E '/^(init\.svc\.|init\.svc_debug_pid\.|ro\.boottime\.)/d' "$TMP_PROP"
-else
-    note "No prop sanitization flags found. Skipping."
-fi
-
-# LineageOS cleanup
-if [ -f "$NO_LINEAGE_FLAG" ]; then
-    note "NoLineageProp flag detected. Deleting LineageOS props..."
-    for prop in \
-        ro.lineage.build.version \
-        ro.lineage.build.version.plat.rev \
-        ro.lineage.build.version.plat.sdk \
-        ro.lineage.device \
-        ro.modversion \
-        ro.lineage.display.version \
-        ro.lineage.releasetype \
-        ro.lineage.version \
-        ro.lineagelegal.url; do
-        resetprop --delete "$prop"
-    done
-    sed -i 's/lineage_//g' "$TMP_PROP"
-    note "LineageOS props sanitized."
-fi
-
-# userdebug to user
-if [ -f "$NODEBUG_FLAG" ]; then
-    if grep -q "userdebug" "$TMP_PROP"; then
-        sed -i 's/userdebug/user/g' "$TMP_PROP"
-    fi
-    note "userdebug to user sanitization applied."
-fi
-
-# test-keys to release-keys
-if [ -f "$TAG_FLAG" ]; then
-    if grep -q "test-keys" "$TMP_PROP"; then
-        sed -i 's/test-keys/release-keys/g' "$TMP_PROP"
-    fi
-    note "test-keys to release-keys sanitization applied."
-fi
-
-# Finalize system.prop
-if [ -s "$TMP_PROP" ]; then
-    note "Sorting and creating final system.prop..."
-    sort -u "$TMP_PROP" > "$SYSTEM_PROP"
-    rm -f "$TMP_PROP"
-    note "system.prop created at $SYSTEM_PROP."
-
-    note "Waiting 30 seconds before applying props..."
-    sleep 30
-
-    note "Applying props via resetprop..."
-    resetprop -n --file "$SYSTEM_PROP"
-    note "Prop sanitization applied from system.prop"
-fi
-
-# Explicit fingerprint sanitization
-if [ -f "$NODEBUG_FLAG" ] || [ -f "$TAG_FLAG" ]; then
-    fp=$(getprop ro.build.fingerprint)
-    fp_clean="$fp"
-
-    [ -f "$NODEBUG_FLAG" ] && fp_clean=${fp_clean/userdebug/user}
-    [ -f "$TAG_FLAG" ] && {
-        fp_clean=${fp_clean/test-keys/release-keys}
-        fp_clean=${fp_clean/dev-keys/release-keys}
-    }
-
-    if [ "$fp" != "$fp_clean" ]; then
-        resetprop ro.build.fingerprint "$fp_clean"
-        [ -f "$NODEBUG_FLAG" ] && resetprop ro.build.type "user"
-        [ -f "$TAG_FLAG" ] && resetprop ro.build.tags "release-keys"
-        note "Fingerprint sanitized to $fp_clean"
-    else
-        note "Fingerprint already clean. No changes applied."
-    fi
-fi
-EOF
-
-cat <<'EOF' > "$boot/hash.sh"
-#!/system/bin/sh
-
-HASH_FILE="/data/adb/Box-Brain/hash.txt"
-LOG_DIR="/data/adb/Box-Brain/Integrity-Box-Logs"
-LOG_FILE="$LOG_DIR/vbmeta.log"
-
-mkdir -p "$LOG_DIR"
-
-log() {
-  echo "$(date '+%Y-%m-%d %H:%M:%S') | $1" >> "$LOG_FILE"
-}
-
-# Exit if module is disabled or safe mode is enabled 
-if [ -f "/data/adb/modules/integrity-box/disable" ]; then
-    log "Integrity Box is disabled, exiting..."
-    exit 0
-fi
-
-if [ -f "/data/adb/Box-Brain/safemode" ]; then
-    log "Safe mode is enabled"
-    log "Skipping boot hash spoofing"
-    exit 0
-fi
-
-log " "
-log "Script started"
-
-# Find resetprop
-RESETPROP=""
-for RP in \
-  /sbin/resetprop \
-  /system/bin/resetprop \
-  /system/xbin/resetprop \
-  /data/adb/magisk/resetprop \
-  /data/adb/ksu/bin/resetprop \
-  $(command -v resetprop 2>/dev/null)
-do
-  if [ -x "$RP" ]; then
-    RESETPROP="$RP"
-    break
-  fi
-done
-
-if [ -z "$RESETPROP" ]; then
-  log "ERROR: resetprop binary not found. Exiting."
-  exit 0
-fi
-
-log "Using resetprop: $RESETPROP"
-
-# Set static default props (preserve original avb_version if present)
-"$RESETPROP" ro.boot.vbmeta.size "4096"
-"$RESETPROP" ro.boot.vbmeta.hash_alg "sha256"
-"$RESETPROP" ro.boot.vbmeta.device_state "locked"
-
-ORIG_AVB=$(getprop ro.boot.vbmeta.avb_version)
-if [ -z "$ORIG_AVB" ] || [ "$ORIG_AVB" = "2.0" ]; then
-    "$RESETPROP" ro.boot.vbmeta.avb_version "1.3"
-    log "Set VBMeta avb_version=1.3"
-else
-    log "Preserved native VBMeta avb_version=$ORIG_AVB"
-fi
-
-# Handle hash
-if [ ! -s "$HASH_FILE" ]; then
-  log "Hash file missing or empty : clearing vbmeta.digest"
-  "$RESETPROP" --delete ro.boot.vbmeta.digest
-  exit 0
-fi
-
-# Extract hash
-DIGEST=$(tr -cd '0-9a-fA-F' < "$HASH_FILE")
-
-if [ -z "$DIGEST" ]; then
-  log "Hash file contained no valid hex. Clearing vbmeta.digest."
-  "$RESETPROP" --delete ro.boot.vbmeta.digest
-  exit 0
-fi
-
-if [ "${#DIGEST}" -ne 64 ]; then
-  log "Invalid hash length (${#DIGEST}). Expected 64 (SHA-256). Clearing vbmeta.digest."
-  "$RESETPROP" --delete ro.boot.vbmeta.digest
-  exit 0
-fi
-
-# Set digest if valid
-"$RESETPROP" ro.boot.vbmeta.digest "$DIGEST"
-log "Set ro.boot.vbmeta.digest = $DIGEST"
-log " "
-
-exit 0
-EOF
-
-cat <<'EOF' > "$boot/prop.sh"
-#!/system/bin/sh
-
-# CONFIG
-PATCH_FILE="/data/adb/Box-Brain/patch.txt"
-FILE_PATH="/data/adb/tricky_store/security_patch.txt"
-SKIP_FILE="/data/adb/Box-Brain/skip"
-LOG_DIR="/data/adb/Box-Brain/Integrity-Box-Logs"
-LOG_FILE="$LOG_DIR/prop_patch.log"
-FALLBACK_DATE="2026-11-05"
-
-writelog() {
-    TS="$(date '+%Y-%m-%d %H:%M:%S')"
-    mkdir -p "$LOG_DIR" 2>/dev/null
-    printf "%s | %s\n" "$TS" "$1" >> "$LOG_FILE"
-}
-
-abort() {
-    writelog "ERROR | $1"
-    exit 1
-}
-
-# GET PATCH DATE
-if [ -f "$PATCH_FILE" ]; then
-    PATCH_DATE="$(tr -d ' \t\r\n' < "$PATCH_FILE")"
-    PATCH_SOURCE="patch.txt"
-
-elif [ -f "$FILE_PATH" ]; then
-    PATCH_DATE="$(sed -n 's/^all=//p' "$FILE_PATH" | head -n 1 | tr -d ' \t\r\n')"
-    PATCH_SOURCE="security_patch.txt"
-
-else
-    PATCH_DATE="$FALLBACK_DATE"
-    PATCH_SOURCE="hardcoded fallback"
-fi
-
-# VALIDATE PATCH DATE
-if ! echo "$PATCH_DATE" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
-    abort "Invalid patch date from $PATCH_SOURCE"
-fi
-
-# SAFE MODE CHECK
-if [ -f "/data/adb/Box-Brain/safemode" ]; then
-    echo "$(date '+%Y-%m-%d %H:%M:%S') : Safemode active, script aborted." \
-        >> "/data/adb/Box-Brain/Integrity-Box-Logs/safemode.log"
-    safemode_flags
-    exit 1
-fi
-
-# RESETPROP CHECK
-if ! command -v resetprop >/dev/null 2>&1; then
-    abort "resetprop not found, cannot continue"
-fi
-
-# PROP SET FUNCTION
-setprop_safe() {
-    PROP=$1
-    VALUE=$2
-    CURRENT=$(getprop "$PROP")
-
-    if [ "$CURRENT" = "$VALUE" ]; then
-        writelog "✔ $PROP already set to $VALUE"
-        return
-    fi
-
-    if resetprop "$PROP" "$VALUE"; then
-        writelog "✔ Set $PROP to $VALUE (was: $CURRENT)"
-    else
-        writelog "❌ Failed to set $PROP (current: $CURRENT)"
-    fi
-}
-
-# START LOG
-writelog "•••••• Starting Security Patch Override ••••••"
-writelog "Selected Patch Date: $PATCH_DATE (Source: $PATCH_SOURCE)"
-
-# Exit if module is disabled
-if [ -f "/data/adb/modules/integrity-box/disable" ]; then
-    writelog "Integrity Box is disabled, exiting..."
-    exit 0
-fi
-
-# SAVE PATCH DATE
-mkdir -p "/data/adb/tricky_store"
-echo "all=$PATCH_DATE" > "$FILE_PATH" 2>>"$LOG_FILE"
-
-# APPLY SYSTEM+VENDOR SECURITY PATCH
-if [ -f "$SKIP_FILE" ]; then
-    writelog "⚠ Sensitive device detected, skipping ro.vendor.build.security_patch"
-else
-    setprop_safe ro.vendor.build.security_patch "$PATCH_DATE"
-    setprop_safe ro.build.version.security_patch "$PATCH_DATE"
-fi
-
-# FINAL VERIFICATION
-BUILD_VAL=$(getprop ro.build.version.security_patch)
-VENDOR_VAL=$(getprop ro.vendor.build.security_patch)
-
-if [ -f "$SKIP_FILE" ]; then
-    writelog "⚠ Sensitive device detected, Vendor patch override intentionally skipped"
-else
-    writelog "Vendor Patch Applied: $VENDOR_VAL"
-    writelog "System Patch Applied: $BUILD_VAL"
-fi
-
-writelog "•••••• Script Finished Successfully ••••••"
-exit 0
-EOF
-
-##########################################
-# adapted from Play Integrity Fork by @osm0sis
-# source: https://github.com/osm0sis/PlayIntegrityFork
-# license: GPL-3.0
-##########################################
 
 # Zygiskless installation 
 if [ -d /sdcard/zygisk ] || [ -f /sdcard/zygisk ] || [ -f /data/adb/Box-Brain/zygisk ]; then
     debug " ✦ Proceeding Zygiskless Installation"
     debug " ✦ Disabled: Zygisk Attestation fallback"
     debug " ✦ Enabled:  Pixel Mode"
-#    rm -rf "$FLAG/PIF/skip_json"
-#    rm -rf "$FLAG/PIF/skip_key"
     sed -i 's/^description=.*/description=⏤͟͞𝗣𝗜𝗫𝗘𝗟 𝗠𝗢𝗗𝗘 🍋‍🟩 has been enabled, all zygisk related components has been removed/' "$MODPATH/module.prop"
     sed -i 's/^description=.*/description=⏤͟͞𝗣𝗜𝗫𝗘𝗟 𝗠𝗢𝗗𝗘 🍋‍🟩 has been enabled, all zygisk related components has been removed/' "$MEOW/module.prop"
-    rm -rf $MODPATH/app_replace_list.txt \
-        $MODPATH/autopif2.sh $MODPATH/classes.dex \
-        $MODPATH/common_setup.sh $MODPATH/custom.app_replace_list.txt \
-        $MODPATH/custom.pif.json \
-        $MODPATH/legacy \
-        $MODPATH/pif.json $MODPATH/pif.prop $MODPATH/zygisk \
-        $MEOW/custom.app_replace_list.txt \
-        $MEOW/custom.pif.json \
-        $MEOW/skippersistprop \
-        $MEOW/system
+    rm -rf $MODPATH/common_setup.sh \
+        $MODPATH/zygisk \
+        $MODPATH/classes.dex
 fi
 
-# Copy any disabled app files to updated module
-#if [ -d $MEOW/system ]; then
-#    debug " ✦ Restoring disabled ROM apps configuration"
-#    cp -afL $MEOW/system $MODPATH
-#fi
-
-# Warn if potentially conflicting modules are installed
-if [ -d /data/adb/modules/MagiskHidePropsConf ]; then
-    debug " ✦ MagiskHidePropsConfig (MHPC) module may cause issues with PIF"
-    debug " ✦ Kindly disable or remove it"
-fi
-
-# Run common tasks for installation and boot-time
+# Run common tasks
 if [ -d "$MODPATH/zygisk" ]; then
     . $MODPATH/common_func.sh
     . $MODPATH/common_setup.sh
 fi
 
 # Clean up any leftover files from previous deprecated methods
-rm -f /data/data/com.google.android.gms/cache/pif.prop /data/data/com.google.android.gms/pif.prop \
+rm -f /data/data/com.google.android.gms/cache/custom.pif.prop /data/data/com.google.android.gms/custom.pif.prop \
     /data/data/com.google.android.gms/cache/config.meow /data/data/com.google.android.gms/config.meow
 
 # Remove flag from /sdcard to avoid detection 
