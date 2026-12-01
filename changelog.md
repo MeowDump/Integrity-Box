@@ -1,111 +1,22 @@
-> Release Date: 01/12/2026
+> Release Date: 02/12/2026
 
-## Spoofing & Attestation
+# HOTFIX
 
-- Added ability to lock individual Pixel device properties.
+- Improved compatibility with KernelSU and APatch. (and their forks)
 
-- Added support for selecting and locking custom Pixel properties.
+- Fixed a critical resetprop issue that caused property spoofing to fail, leaving detection-related properties unchanged.
 
-- Added automatic security patch spoofing based on the device's current date.
+- Prevented security patch values from being overridden. (Thanks @GuillaumeCisco)
 
-- Added an option to mock Play Integrity API requests from the Play Integrity UI.
+- Added ability to forcefully terminate the built-in Tricky Store process. (for debugging purpose)
 
-- Photos spoofing now reads its configuration only once per process. (No battery drain)
+- Refined Autopilot's PID termination logic for improved reliability.
 
-- Added the ability to reload per-app spoofing configurations.
+- Fixed an issue where Autopilot failed to run despite being enabled due to a missing execution flag.
 
-- Improved property hooking.
+- Resolved compatibility conflicts with other host modules.
 
-- Fixed several early-exit conditions.
-
-- Fixed issues when overriding LineageOS properties.
-
-- Updated Pixel properties in the Prop Spoofer UI.
-
-- Updated HMA-OOS configuration.
-
-- Removed Integrity Box profile support.
-
-
-## Keybox Management ## 
-
-- Added support for using a locally stored certificate revocation list during installation.
-
-- Added automatic revocation list updates when the WebUI is launched.
-
-- Keybox Loader now automatically terminates GMS during key imports and checks key validity and expiry.
-
-- Keybox Downloader now automatically terminates GMS during key updates and checks key validity and expiry.
-
-- Key validity and expiry information is now displayed on the WebUI homepage.
-
-- Added the ability to force-reset the key database from Module Settings.
-
-- Fixed WebUI settings backup and restoration.
-
-- Keybox installation now validates the decoded keybox before proceeding.
-
-- Prevented unnecessary re-stamping when the same keybox is already in use.
-
-
-## Backend & Compatibility
-
-- Tricky Store is now bundled by default. You don't need to install teesim / trickystore or ohmykeymint anymore.
-
-- Fixed compatibility issues with the bundled resetprop-rs binaries.
-
-- Improved Zygisk injection pause and resume handling.
-
-- Improved the AutoPilot backend, addressing battery drain and excessive heating.
-
-- Simplified the boot script update process.
-
-- Added support for selecting Safe Mode using volume buttons during installation.
-
-- Changed module ID.
-
-- Deprecated the PIF migration script.
-
-
-## WebUI & Interface
-
-- Added experimental browser-based WebUI support. Create "/sdcard/Web" and tap the Action button to launch the WebUI in your browser. KSU WebUI is no longer required for this experimental mode.
-
-- Moved Simplicity Mode and Hide Tile Description into the Interface section.
-
-- Merged Photos spoofing and AutoPilot controls into Developer Mode.
-
-- Deprecated standalone OhMyKeymint WebUI support.
-
-- Deprecated Blogs & Guides.
-
-- Deprecated Integrity Box Assistant.
-
-- Deprecated Repair Mode.
-
-- Introduced a revised module description for better clarity.
-
-- Updated the Spanish translation.
-
-
-## Module Management
-
-- Online AI-based security checks used by certain banking apps are now blocked by default. KSU/APatch users may require a meta-mount module for this functionality. This feature is enabled by default.
-
-- Conflicting modules are now automatically disabled by default. Removing them entirely is still recommended.
-
-- Added automatic synchronization of Magisk DenyList processes and improved Google Wallet protection. 
-
-
-## Additional Fixes
-
-- Fixed certificate patch-level synchronization with device properties. 
-
-- Fixed attestation mode handling to preserve the mode already used by the profile.
-
-- Fixed key storage handling to ensure stored keys are only dropped when the keybox changes.
-
-- Fixed keybox validation during installation and prevented unnecessary re-stamping of identical keyboxes.
+- Various minor fixes, optimizations, and under-the-hood improvements.
 
 #
 
