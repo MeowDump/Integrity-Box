@@ -725,11 +725,14 @@ setup_resetprop() {
 
         # Magisk version fallback
         if [ -f /data/adb/magisk/util_functions.sh ]; then
-            MAGISK_VER=$(grep MAGISK_VER_CODE /data/adb/magisk/util_functions.sh | cut -d= -f2)
-            [ "$MAGISK_VER" -lt 27003 ] 2>/dev/null && RESETPROP="resetprop_hexpatch"
+            MAGISK_VER=$(grep 'MAGISK_VER_CODE' /data/adb/magisk/util_functions.sh |
+                cut -d= -f2)
+
+            [ "$MAGISK_VER" -lt 27003 ] 2>/dev/null &&
+                RESETPROP="resetprop_hexpatch"
         fi
 
-        # Detect device architecture
+        # Detect architecture
         case "$(getprop ro.product.cpu.abi)" in
             arm64-v8a)
                 arch="arm64-v8a"
@@ -753,7 +756,7 @@ setup_resetprop() {
                 ;;
         esac
 
-        # Locate Resetprop-RS
+        # Locate bundled Resetprop-RS (Magisk only)
         if [ -x "$dir/resetprop-$arch" ]; then
             RESETPROP_RS="$dir/resetprop-$arch"
         elif [ -n "$fallback" ] && [ -x "$dir/resetprop-$fallback" ]; then
@@ -772,17 +775,25 @@ setup_resetprop() {
                 COMPACT_SUPPORTED=true
         fi
 
-    else
-        # KernelSU / APatch
-        for _p in /data/adb/ksu/bin /data/adb/ap/bin; do
-            [ -x "$_p/resetprop" ] && {
-                export PATH="$_p:$PATH"
-                break
-            }
-        done
-
-        COMPACT_SUPPORTED=true
+        return 0
     fi
+
+    # KernelSU / APatch already supports resetprop compact.
+    # Never access the bundled Resetprop-RS binaries.
+    for _p in /data/adb/ksu/bin /data/adb/ap/bin; do
+        if [ -x "$_p/resetprop" ]; then
+            PATH="$_p:$PATH"
+            export PATH
+            break
+        fi
+    done
+
+    RESETPROP="resetprop -n"
+    PROP_DELETE="resetprop --delete"
+    PROP_WAIT="resetprop -w"
+    PROP_DELETE_PERSIST="resetprop -p --delete"
+
+    COMPACT_SUPPORTED=true
 }
 
 setup_resetprop
@@ -1089,7 +1100,7 @@ resetprop_if_match() {
     local VALUE="$3"
     local CURRENT
 
-    CURRENT=$(resetprop "$PROP")
+    CURRENT=$(resetprop "$PROP" 2>/dev/null)
 
     case "$CURRENT" in
         *"$MATCH"*)
@@ -1284,5 +1295,10 @@ reset_tricky_store() {
         mkdir -p "$BOX" 2>/dev/null
         printf '%s\n' "$current" > "$STATE" 2>/dev/null ||
             log " ✦ Failed to record the keybox fingerprint"
+    fi
+    
+    if [ -d "/sdcard/Reset" ]; then
+       sh "/data/adb/modules/integrity-box/webroot/common_scripts/killer.sh" || true
+       log " ✦ Built-in Tricky Box is disabled "
     fi
 }
