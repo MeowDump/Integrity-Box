@@ -479,9 +479,9 @@ if [ ! -f "$FLAG/integrity_box_ui_settings" ]; then
 fi
 
 [ -d "$TRICKY/keys" ] && rm -rf "$TRICKY/keys"
-PATCH_DATE="$(cat "$FLAG/patch.txt" 2>/dev/null)"
-[ -z "$PATCH_DATE" ] && PATCH_DATE="$(date '+%Y-%m-05')"
-echo "all=$PATCH_DATE" > "$TRICKY/security_patch.txt"
+#PATCH_DATE="$(cat "$FLAG/patch.txt" 2>/dev/null)"
+#[ -z "$PATCH_DATE" ] && PATCH_DATE="$(date '+%Y-%m-05')"
+#echo "all=$PATCH_DATE" > "$TRICKY/security_patch.txt"
  
 install_module
 
