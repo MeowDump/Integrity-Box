@@ -615,9 +615,20 @@ handle_security_patch() {
   local FILE_PATH="/data/adb/tricky_store/security_patch.txt"
   local BRAND_PROP
   local CURRENT_PROP
+  local PATCH_AUTO="$BOX/patch_auto"
+  local KEEP_PATCH=0
 
-  # Automatically generate current month security patch date
+  # A date stored in patch.txt by the user wins over the current month, unless
+  # patch_auto exists. Rewriting patch.txt unconditionally here desynchronises the
+  # spoofed properties from the attestation whenever the real patch level of the
+  # device is older than the profile in use (non-Pixel hardware), which drops strong
+  # integrity back to basic after a perfectly innocent tap on the Action button.
   PATCH_DATE="$(date '+%Y-%m')-05"
+  if [ ! -f "$PATCH_AUTO" ] && [ -s "$PATCH_FILE" ] &&
+     grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]]*$' "$PATCH_FILE" 2>/dev/null; then
+    PATCH_DATE="$(tr -d ' \t\r\n' < "$PATCH_FILE")"
+    KEEP_PATCH=1
+  fi
 
   BRAND_PROP="$(getprop ro.product.system.brand)"
 
@@ -627,10 +638,17 @@ handle_security_patch() {
     return 1
   fi
 
-  # Write automatically generated date to patch.txt
-  if ! echo "$PATCH_DATE" > "$PATCH_FILE"; then
+  mkdir -p "$LOGDIR" 2>/dev/null
+
+  # Write the date to patch.txt, but never overwrite a date the user pinned
+  if [ "$KEEP_PATCH" -eq 1 ]; then
+    echo " ✦ Kept patch date from patch.txt: $PATCH_DATE" >> "$PATCH_LOG"
+    echo " ✦ Patch date kept from patch.txt: $PATCH_DATE"
+  elif ! echo "$PATCH_DATE" > "$PATCH_FILE"; then
     echo " ✖ Failed to write patch date to $PATCH_FILE"
     return 1
+  else
+    echo " ✦ Wrote generated patch date to patch.txt: $PATCH_DATE" >> "$PATCH_LOG"
   fi
 
   if ! mkdir -p "${FILE_PATH%/*}" 2>/dev/null; then
