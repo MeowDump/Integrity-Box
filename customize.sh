@@ -397,6 +397,7 @@ enable_recommended_settings() {
     touch "$FLAG/keyswitch"
     touch "$FLAG/wait"
     touch "$FLAG/autopilot"
+    touch "$FLAG/auto-key"
     touch "$FLAG/force-reset"
     touch "$FLAG/PIF/skip_json"
     touch "$FLAG/PIF/skip_key"
@@ -428,7 +429,6 @@ install_module() {
     setup_status
     tricky_box
     update_boot_scripts
-    generate_hosts_block
 }
 
 chmod +x "$MODPATH/hello.sh"
@@ -499,6 +499,23 @@ if [ ! -f "$MEOW/service.sh" ]; then
     sed -i 's/^description=.*/description=> ᴄᴏɴꜰɪɢᴜʀᴇ ᴛʜᴇ ᴍᴏᴅᴜʟᴇ ʙᴇʜᴀᴠɪᴏᴜʀ ʙᴇꜰᴏʀᴇ ʀᴇʙᴏᴏᴛɪɴɢ ʙʏ ᴏᴘᴇɴɪɴɢ ᴛʜᴇ ᴡᴇʙᴜɪ/' "$MEOW/module.prop"
 else
     sed -i 's/^description=.*/description=> Fun Fact: You can pass play integrity without OMK, tricky store or tee simulator module/' "$MODPATH/module.prop"
+fi
+
+if [ ! -d "/data/adb/modules/ksu-hosts" ] &&
+   [ ! -d "/data/adb/modules_update/ksu-hosts" ] &&
+   [ ! -d "/data/adb/modules/systemless-hosts-KernelSU-module" ] &&
+   [ ! -d "/data/adb/modules_update/systemless-hosts-KernelSU-module" ] &&
+   [ ! -d "/data/adb/modules/Re-Malwack" ] &&
+   [ ! -d "/data/adb/modules_update/Re-Malwack" ] &&
+   [ ! -d "/data/adb/modules/bindhosts" ] &&
+   [ ! -d "/data/adb/modules_update/bindhosts" ]; then
+
+    if [ -f "/data/adb/magisk/magisk" ] || [ -d "/data/adb/magisk" ]; then
+        generate_hosts_block
+    elif [ -d "/data/adb/metamodule" ]; then
+        generate_hosts_block
+    fi
+
 fi
 
 if [ -x "/data/adb/magisk/magisk" ]; then
