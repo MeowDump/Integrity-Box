@@ -1,22 +1,22 @@
-> Release Date: 02/12/2026
+> Release Date: 04/12/2026
 
-# HOTFIX
+- Removed Modern UI and Standard UI, Minimal UI is now the only available interface.
 
-- Improved compatibility with KernelSU and APatch. (and their forks)
+- Added configuration backup and restore functionality, allowing users to export/share and restore their settings and configuration files.
 
-- Fixed a critical resetprop issue that caused property spoofing to fail, leaving detection-related properties unchanged.
+- Introduced Repair Mode exclusively for Tricky Store users 
 
-- Prevented security patch values from being overridden. (Thanks @GuillaumeCisco)
+- Added the ability to modify the device's security patch level directly from the UI.
 
-- Added ability to forcefully terminate the built-in Tricky Store process. (for debugging purpose)
+- Introduced Tricky Store RKP Mode for improved control over RKP-related functionality.
 
-- Refined Autopilot's PID termination logic for improved reliability.
+- Enhanced System Overview dashboard with improved reporting.
 
-- Fixed an issue where Autopilot failed to run despite being enabled due to a missing execution flag.
+- Improved configuration handling and validation to ensure more reliable operations.
 
-- Resolved compatibility conflicts with other host modules.
+- Refined UI components and streamlined existing workflows for a more consistent experience.
 
-- Various minor fixes, optimizations, and under-the-hood improvements.
+- Various bug fixes, performance improvements, and under-the-hood optimizations.
 
 #
 
