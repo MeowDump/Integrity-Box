@@ -275,14 +275,32 @@ if [ ! -s "$NEW_KEYBOX" ]; then
     exit 7
 fi
 
+# TrickyStore only accepts an AOSP keybox whose private key is SEC1. A PKCS#8 key
+# ("BEGIN PRIVATE KEY") still matches the old loose grep, gets installed, and then
+# never produces a device-attesting chain: the device silently drops to basic
+# integrity with no way back, because nothing validates the installed file.
 if ! grep -q "<Keybox" "$NEW_KEYBOX" 2>/dev/null ||
-   ! grep -Eq "BEGIN CERTIFICATE|<Certificate|<PrivateKey|PRIVATE KEY" "$NEW_KEYBOX" 2>/dev/null; then
-    log " ✦ ERROR: Decoded payload is not a keybox, current keybox kept"
+   ! grep -q "BEGIN EC PRIVATE KEY" "$NEW_KEYBOX" 2>/dev/null ||
+   grep -q "BEGIN PRIVATE KEY" "$NEW_KEYBOX" 2>/dev/null; then
+    log " ✦ ERROR: Decoded payload is not a usable keybox, current keybox kept"
+    log " ✦ A keybox needs a SEC1 EC private key (BEGIN EC PRIVATE KEY);"
+    log "     a PKCS#8 key (BEGIN PRIVATE KEY) installs cleanly and only ever"
+    log "     reports BASIC_INTEGRITY, with no rollback available"
     rm -f "$NEW_KEYBOX"
     if [ ! -s "$KEYBOX" ] && [ -s "$KEYBOX_BACKUP" ]; then
         cp -f "$KEYBOX_BACKUP" "$KEYBOX"
         log " ✦ Restored backup keybox from $KEYBOX_BACKUP"
     fi
+    exit 8
+fi
+
+# The signature comes from the chain carried by the keybox. A payload with a
+# private key but fewer than three certificate entries passes a "looks like a
+# keybox" grep, installs, and still reports basic integrity only.
+CERT_COUNT="$(grep -o '<Certificate' "$NEW_KEYBOX" 2>/dev/null | grep -c .)"
+if [ "${CERT_COUNT:-0}" -lt 3 ]; then
+    log " ✦ ERROR: Keybox chain too short ($CERT_COUNT certificate entries), current keybox kept"
+    rm -f "$NEW_KEYBOX"
     exit 8
 fi
 
