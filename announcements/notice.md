@@ -1,19 +1,20 @@
 > Keyboxes has been updated.
 > 
-> 04-12-2026 | 11:23 PM (IST)
+> 15-12-2026 | 01:40 PM (IST)
+> expiring on Christmas ⛄ 
 > 
 
 # 
 
 ### PLAY INTEGRITY FIX STEPS
 
-Remove all modules (mandatory)
+**Remove all modules (mandatory)**, otherwise good luck wasting your time
 
 Reboot
 
 #### Install the following modules -
-- Latest version of [Integrity Box](https://github.com/MeowDump/Integrity-Box/releases)
-- [Meow Zygisk](https://t.me/MonaDump/440) or [ZygiskNext](https://github.com/LSPosed/ZygiskNext/releases)
+- [Integrity Box](https://github.com/MeowDump/Integrity-Box/releases)
+- [Meow Zygisk](https://github.com/MeowDump/MeowZygisk/releases)
 
 Reboot
 
