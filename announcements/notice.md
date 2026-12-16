@@ -40,11 +40,4 @@ Reboot
 
 ##### Strong Integrity should pass after completing these steps.
 
-<div align="center">
-  <img
-    src="https://raw.githubusercontent.com/MeowDump/Integrity-Box/refs/heads/main/assets/new/meow.png"
-    alt="Integrity Box Banner"
-    width="85%"
-    style="border-radius: 160px;"
-  />
-</div>
+![Meow](https://raw.githubusercontent.com/MeowDump/Integrity-Box/refs/heads/main/assets/new/meow.png)
