@@ -1,4 +1,29 @@
 <!DOCTYPE html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -403,8 +428,6 @@ h1 .material-icons{
 .confirm-cancel{background:rgba(255,255,255,.05);color:var(--fg)}
 .confirm-proceed{background:#ff9800;color:#171717;border-color:#ff9800}
 .confirm-actions button:active{transform:scale(.97)}
-.autopilot-locked{opacity:.4;filter:saturate(.4);cursor:not-allowed!important}
-.autopilot-locked *{pointer-events:none}
 
 @media(max-width:420px){
   .card{width:100%;padding:22px}
@@ -413,6 +436,7 @@ h1 .material-icons{
   .modal-sheet{max-height:90vh}
 }
 </style>
+<link rel="stylesheet" href="../switch.css">
 </head>
 <body>
 <div class="card">
@@ -457,25 +481,6 @@ h1 .material-icons{
       <input id="aggressiveInput" type="checkbox">
       <span class="slider"><span class="knob"></span></span>
     </label>
-  </div>
-    <div class="row" id="photosSpoof" onclick="toggleMergedUI('photosSpoof')" style="margin-bottom:0">
-      <div class="icon-wrap"><span class="material-icons">photo_library</span></div>
-      <div class="content"><div class="title">Spoof Google Photos</div></div>
-      <label class="switch" onclick="event.stopPropagation()"><input id="photosSpoofInput" type="checkbox"><span class="slider"><span class="knob"></span></span></label>
-    </div>
-
-  <div class="section-label" style="margin-top:20px">AutoPilot</div>
-  <div class="row" id="autopilotMerged" onclick="toggleMergedUI('autopilotMerged')">
-    <div class="icon-wrap"><span class="material-icons">autorenew</span></div>
-    <div class="content"><div class="title">Auto Update Mode</div></div>
-    <label class="switch" onclick="event.stopPropagation()"><input id="autopilotMergedInput" type="checkbox"><span class="slider"><span class="knob"></span></span></label>
-  </div>
-  <div class="row" id="autopilotModeMerged" style="cursor:default;display:block">
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" id="mergedXtreme" onclick="setMergedMode('xtreme')" style="flex:1;min-width:120px;padding:9px 10px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-weight:600"><span class="material-icons" style="font-size:18px">rocket_launch</span><span>PIF + Keybox</span></button>
-      <button type="button" id="mergedKeybox" onclick="setMergedMode('keybox')" style="flex:1;min-width:120px;padding:9px 10px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--fg);font:inherit;font-weight:600"><span class="material-icons" style="font-size:18px">vpn_key</span><span>Keybox Only</span></button>
-    </div>
-    <div id="mergedModeNote" style="font-size:12px;color:var(--text2);margin-top:10px;text-align:center">Choose how AutoPilot handles its execution workflow.</div>
   </div>
 
   <div class="section-label" style="margin-top:20px">Tools & Utility</div>
@@ -593,13 +598,6 @@ h1 .material-icons{
             <div class="help-desc">Runs the Canary sync script to refresh the module's supported Canary-side files or updates, independently of a full module update.</div>
           </div>
         </div>
-        <div class="help-item">
-          <div class="icon-wrap"><span class="material-icons">photo_library</span></div>
-          <div class="help-content">
-            <div class="help-title">Spoof Google Photos</div>
-            <div class="help-desc">Switches the Google Photos spoof setting on or off. The toggle reflects the setting exposed by this UI; actual behavior depends on the module configuration and environment.</div>
-          </div>
-        </div>
       </div>
       <div class="help-section">
         <div class="help-section-title">Tools & Utility</div>
@@ -632,17 +630,11 @@ h1 .material-icons{
 <script>
 const DIR="/data/adb/Box-Brain";
 const FORCE_RESET=DIR+"/force-reset";
-const PROP="/data/adb/modules/integrity-box/config.meow";
+const PROP="/data/adb/modules/integrity-box/integrity.box.prop";
 const ZYGISK_DIR="/data/adb/zygisksu";
 const EXTRACT_BOOT_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/extract_boot.sh";
 const UPDATE_TRANS_SCRIPT="/data/adb/modules/integrity-box/webroot/Canary.sh";
 const HMA_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/hma.sh";
-const AUTOPILOT_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/autopilot.sh";
-const PID_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/PID.sh";
-const BOX_BRAIN=DIR+"/AutoPilot";
-const PIF_KEY=BOX_BRAIN+"/auto-action";
-const KEY_FLAG=BOX_BRAIN+"/auto-key";
-const AUTOPILOT_FLAG=DIR+"/autopilot";
 
 function popup(msg, type) {
   if(!type) type="info";
@@ -698,47 +690,6 @@ function run(cmd,cb,timeoutMs){
   k.exec("sh -c '"+cmd.replace(/'/g,"'\\''")+"'","{}",id);
 }
 
-function toggleMergedUI(id){
-  var row=document.getElementById(id);
-  if(id==="autopilotMerged" && row.classList.contains("autopilot-locked")){ popup("Select an AutoPilot mode first","warn"); return; }
-  var on=!row.classList.contains("on");
-  if(id==="photosSpoof"){
-    write("spoofPhotos",on?"1":"0",function(){
-      setOn(id,on);
-      popup("Google Photos spoof "+(on?"enabled":"disabled"),"success");
-    });
-    return;
-  }
-  if(id==="autopilotMerged"){
-    if(on){
-      run("if [ -f '"+PIF_KEY+"' ] || [ -f '"+KEY_FLAG+"' ]; then echo 1; else echo 0; fi",function(check){
-        if(String(check||"").trim() !== "1") { setOn(id,false); lockAutoPilot(true); popup("Select an AutoPilot mode first","warn"); return; }
-        run("mkdir -p '"+DIR+"' && touch '"+AUTOPILOT_FLAG+"' && sh '"+AUTOPILOT_SCRIPT+"'",function(){
-          setOn(id,true); popup("AutoPilot enabled","success");
-        },180000);
-      });
-    }else{
-      run("rm -f '"+AUTOPILOT_FLAG+"' && sh '"+PID_SCRIPT+"'",function(){
-        setOn(id,false);
-        popup("AutoPilot disabled","success");
-      },180000);
-    }
-  }
-}
-
-function setMergedMode(mode){
-  var xt=document.getElementById("mergedXtreme"), kb=document.getElementById("mergedKeybox");
-  var flagCmd="mkdir -p '"+BOX_BRAIN+"' && rm -f '"+PIF_KEY+"' '"+KEY_FLAG+"' && "+
-      (mode==="xtreme"?"touch '"+PIF_KEY+"'":"touch '"+KEY_FLAG+"'")+" && "+
-      "if [ -f '"+PIF_KEY+"' ] || [ -f '"+KEY_FLAG+"' ]; then echo 1; else echo 0; fi";
-  run(flagCmd,function(result){
-    var selectedFlag=String(result||"").trim()==="1";
-    lockAutoPilot(!selectedFlag);
-    if(selectedFlag) selectMergedMode(mode);
-    else popup("Unable to save AutoPilot mode","error");
-  });
-}
-
 
 function touch(path,on){if(on)run("mkdir -p "+DIR+" && touch "+path,function(){});else run("rm -f "+path,function(){});}
 function write(key,val,cb){
@@ -753,19 +704,6 @@ function write(key,val,cb){
   );
 }
 
-function lockAutoPilot(locked){
-  var row=document.getElementById("autopilotMerged");
-  row.classList.toggle("autopilot-locked",locked);
-  row.setAttribute("aria-disabled",locked?"true":"false");
-  row.title=locked?"Choose an AutoPilot mode first":"";
-}
-function selectMergedMode(mode){
-  var xt=document.getElementById("mergedXtreme"), kb=document.getElementById("mergedKeybox");
-  [xt,kb].forEach(function(b){b.style.borderColor="rgba(255,255,255,.12)";b.style.background="rgba(255,255,255,.04)";b.style.color="var(--fg)";});
-  var selected=mode==="xtreme"?xt:kb;
-  selected.style.borderColor="var(--accent)"; selected.style.background="rgba(77,163,255,.14)"; selected.style.color="var(--accent)";
-  document.getElementById("mergedModeNote").textContent=(mode==="xtreme"?"PIF + Keybox":"Keybox Mode")+" selected";
-}
 function setOn(id,on){
   var el=document.getElementById(id);
   el.classList.toggle("on",on);
@@ -900,7 +838,7 @@ function init(){
     "PROP='"+PROP+"'; " +
     "ZYGISK_DIR='"+ZYGISK_DIR+"'; " +
     "check(){ [ -f \"$1\" ] && echo 1 || echo 0; }; " +
-    "printf '{\"zygisk\":\"%s\",\"verbose\":\"%s\",\"safemode\":\"%s\",\"aggressive\":\"%s\",\"zn_mem\":\"%s\",\"zn_link\":\"%s\",\"zn_klog\":\"%s\",\"zn_deny\":\"%s\",\"photos\":\"%s\",\"autopilot\":\"%s\",\"action\":\"%s\",\"key\":\"%s\"}\\n' " +
+    "printf '{\"zygisk\":\"%s\",\"verbose\":\"%s\",\"safemode\":\"%s\",\"aggressive\":\"%s\",\"zn_mem\":\"%s\",\"zn_link\":\"%s\",\"zn_klog\":\"%s\",\"zn_deny\":\"%s\"}\\n' " +
     "\"$(check $DIR/zygisk)\" " +
     "\"$(grep -m1 '^verboseLogs=' $PROP | cut -d= -f2- | tr -d '\\n' || echo '')\" " +
     "\"$(check $DIR/safemode)\" " +
@@ -908,11 +846,7 @@ function init(){
     "\"$(cat $ZYGISK_DIR/memory_type 2>/dev/null | tr -d '\\n' || echo '')\" " +
     "\"$(cat $ZYGISK_DIR/linker 2>/dev/null | tr -d '\\n' || echo '')\" " +
     "\"$(cat $ZYGISK_DIR/klog 2>/dev/null | tr -d '\\n' || echo '')\" " +
-    "\"$(cat $ZYGISK_DIR/denylist_enforce 2>/dev/null | tr -d '\\n' || echo '')\" " +
-    "\"$(grep -m1 '^spoofPhotos=' $PROP | cut -d= -f2- | tr -d '\\n' || echo '')\" " +
-    "\"$(check $DIR/autopilot)\" " +
-    "\"$(check '"+PIF_KEY+"')\" " +
-    "\"$(check '"+KEY_FLAG+"')\"";
+    "\"$(cat $ZYGISK_DIR/denylist_enforce 2>/dev/null | tr -d '\\n' || echo '')\"";
 
   run(cmd, function(r){
     var d;
@@ -922,10 +856,6 @@ function init(){
     setOn("verbose", d.verbose === "1");
     setOn("safemode", d.safemode === "1");
     setOn("aggressive", d.aggressive === "1");
-    setOn("photosSpoof", d.photos === "1");
-    setOn("autopilotMerged", d.autopilot === "1");
-    lockAutoPilot(!(d.action === "1" || d.key === "1"));
-    if(d.action === "1") selectMergedMode("xtreme"); else if(d.key === "1") selectMergedMode("keybox");
 
     var znOn = d.zn_mem === "1" && d.zn_link === "1" && d.zn_klog === "0" && d.zn_deny === "2";
     setOn("zygisknext", znOn);

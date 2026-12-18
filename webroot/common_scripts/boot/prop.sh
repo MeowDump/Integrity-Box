@@ -1,4 +1,27 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
 
 # CONFIG
 PATCH_FILE="/data/adb/Box-Brain/patch.txt"
@@ -19,6 +42,25 @@ abort() {
     exit 1
 }
 
+# Exit if module is disabled
+if [ -f "/data/adb/modules/integrity-box/disable" ]; then
+    writelog "Integrity Box is disabled, exiting..."
+    exit 0
+fi
+
+# Exit if safe mode is enabled 
+if [ -f "/data/adb/Box-Brain/safemode" ]; then
+    echo "$(date '+%Y-%m-%d %H:%M:%S') : Safemode active, script aborted." \
+        >> "/data/adb/Box-Brain/Integrity-Box-Logs/safemode.log"
+    safemode_flags
+    exit 1
+fi
+
+# Resetprop Check
+if ! command -v resetprop >/dev/null 2>&1; then
+    abort "resetprop not found, cannot continue"
+fi
+
 # GET PATCH DATE
 if [ -f "$PATCH_FILE" ]; then
     PATCH_DATE="$(tr -d ' \t\r\n' < "$PATCH_FILE")"
@@ -36,19 +78,6 @@ fi
 # VALIDATE PATCH DATE
 if ! echo "$PATCH_DATE" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
     abort "Invalid patch date from $PATCH_SOURCE"
-fi
-
-# SAFE MODE CHECK
-if [ -f "/data/adb/Box-Brain/safemode" ]; then
-    echo "$(date '+%Y-%m-%d %H:%M:%S') : Safemode active, script aborted." \
-        >> "/data/adb/Box-Brain/Integrity-Box-Logs/safemode.log"
-    safemode_flags
-    exit 1
-fi
-
-# RESETPROP CHECK
-if ! command -v resetprop >/dev/null 2>&1; then
-    abort "resetprop not found, cannot continue"
 fi
 
 # PROP SET FUNCTION
@@ -72,12 +101,6 @@ setprop_safe() {
 # START LOG
 writelog "•••••• Starting Security Patch Override ••••••"
 writelog "Selected Patch Date: $PATCH_DATE (Source: $PATCH_SOURCE)"
-
-# Exit if module is disabled
-if [ -f "/data/adb/modules/integrity-box/disable" ]; then
-    writelog "Integrity Box is disabled, exiting..."
-    exit 0
-fi
 
 # SAVE PATCH DATE
 mkdir -p "/data/adb/tricky_store"

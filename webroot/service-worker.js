@@ -1,5 +1,5 @@
-const CACHE_NAME="integrity-box-ui-v4";
-const STATIC_ASSETS=["./","./index.html","./style.css?v=4","./script.js?v=4","./icon.png","./meowna.ttf","./marked.min.js"];
+const CACHE_NAME="integrity-box-ui-v9";
+const STATIC_ASSETS=["./","./index.html","./style.css?v=9","./script.js?v=9","./icon.png","./meowna.ttf","./marked.min.js"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE_NAME).then(async cache=>{
   await Promise.all(STATIC_ASSETS.map(async asset=>{try{const response=await fetch(asset,{cache:"reload"});if(response.ok)await cache.put(asset,response)}catch{}}));
 }).then(()=>self.skipWaiting())));

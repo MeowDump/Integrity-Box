@@ -1,4 +1,29 @@
 <!DOCTYPE html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -724,16 +749,6 @@ h1 .material-icons{
     </div>
     <div class="pre-caption">Make sure these modules are already installed</div>
 
-    <div class="check-card" id="trickyCheck">
-      <div class="check-icon"><span class="material-icons">vpn_key</span></div>
-      <div class="check-content">
-        <div class="check-title">Tricky Store OSS / TeeSim</div>
-        <div class="check-status" id="trickyStatus">Checking...</div>
-        <div class="check-note" id="trickyNote"></div>
-      </div>
-      <div class="check-indicator" id="trickyIndicator"></div>
-    </div>
-
     <div class="check-card" id="zygiskCheck">
       <div class="check-icon"><span class="material-icons">memory</span></div>
       <div class="check-content">
@@ -834,10 +849,9 @@ var SAFEMODE_IDS=[
 ];
 
 var DOWNLOADS={
-  tricky:"https://github.com/beakthoven/TrickyStoreOSS/releases/download/v3.1.0/Tricky-Store-OSS-v3.1.0-172-41383f5-Release.zip",
-  meowzygisk:"https://github.com/MeowDump/MeowZygisk/releases/download/v3/v3-MeowZygisk-22-09-2026.zip",
-  zygisknext:"https://github.com/LSPosed/ZygiskNext/releases/download/1.5.0/Zygisk-Next-1.5.0-843-5217106-release.zip",
-  hma:"https://github.com/frknkrc44/HMA-OSS/releases/download/oss-173/HMA-OSS-ZYGISK-oss-173-release.zip"
+  meowzygisk:"https://github.com/MeowDump/MeowZygisk/releases",
+  zygisknext:"https://github.com/Dr-TSNG/ZygiskNext/releases",
+  hma:"https://github.com/frknkrc44/HMA-OSS/releases"
 };
 
 var safeModeActive=false;
@@ -1001,7 +1015,6 @@ document.addEventListener("click",function(event){
   if(!btn)return;
   var label=btn.textContent.trim();
   var urls={
-    "Download Tricky Store OSS":DOWNLOADS.tricky,
     "MeowZygisk":DOWNLOADS.meowzygisk,
     "ZygiskNext":DOWNLOADS.zygisknext,
     "Download HMA OSS":DOWNLOADS.hma
@@ -1152,36 +1165,17 @@ async function checkSafeMode(){
 
 async function checkDashboard(){
   var cmd =
-    'if [ -f "/data/adb/modules/tricky_store/module.prop" ];then echo "tricky:1";else echo "tricky:0";fi;'+
-    'if [ -f "/data/adb/modules/teesim/module.prop" ];then echo "teesim:1";else echo "teesim:0";fi;'+
     'if [ -f "/data/adb/modules/rezygisk/module.prop" ];then echo "rezygisk:1";else echo "rezygisk:0";fi;'+
     'if [ -f "/data/adb/modules/zygisksu/module.prop" ];then echo "zygisksu:1";else echo "zygisksu:0";fi;'+
     'if [ -f "/data/adb/modules/hma_oss_zygisk/module.prop" ];then echo "hma:1";else echo "hma:0";fi';
 
   var result=await runShell(cmd);
-  var states={tricky:false,teesim:false,rezygisk:false,zygisksu:false,hma:false};
+  var states={rezygisk:false,zygisksu:false,hma:false};
 
   String(result).trim().split("\n").forEach(function(line){
     var p=line.trim().split(":");
     if(p.length===2&&states.hasOwnProperty(p[0]))states[p[0]]=p[1]==="1";
   });
-
-  if(states.tricky&&states.teesim){
-    setCheckState(
-      "tricky","installed","Tricky Store OSS and TeeSim are installed",
-      "Either one satisfies this requirement."
-    );
-  }else if(states.tricky){
-    setCheckState("tricky","installed","Tricky Store OSS is installed","Ready");
-  }else if(states.teesim){
-    setCheckState("tricky","installed","TeeSim is installed","Ready");
-  }else{
-    setCheckState(
-      "tricky","missing","Neither Tricky Store OSS nor TeeSim is installed",
-      "Install either one. Tricky Store OSS is recommended.",
-      downloadButton("Download Tricky Store OSS",DOWNLOADS.tricky)
-    );
-  }
 
   var zygiskCount=(states.rezygisk?1:0)+(states.zygisksu?1:0);
   if(zygiskCount>1){
@@ -1260,7 +1254,7 @@ async function refreshAll(){
 }
 
 var CORE_FLAGS=[
-  {id:"zygisk",icon:"tune",title:"Zygiskless Mode",desc:"Disables Zygisk-based injection. Use this on stock Pixel or ROMs that already provide their own Play Integrity spoofing. It lets you use Integrity Box with Built-in ROM spoofing without any conflict",path:DIR+"/zygisk"},
+  {id:"zygisk",icon:"tune",title:"Zygiskless Mode",desc:"ENABLING THIS IS NOT RECOMMENDED. Disables Zygisk-based injection. Use this on stock Pixel or ROMs that already provide their own Play Integrity spoofing. It lets you use Integrity Box with Built-in ROM spoofing without any conflict",path:DIR+"/zygisk"},
   {id:"force-reset",icon:"bolt",title:"Aggressive Mode",desc:"Forces every configured property to its intended value. Disable it to change only properties that already exist on the device.",path:DIR+"/force-reset"}
 ];
 
@@ -1373,7 +1367,7 @@ function init(){
   renderCategorizedFlags();
   checkFreshInstallation();
   refreshAll().catch(function(error){
-    ["tricky","zygisk","hma"].forEach(function(k){
+    ["zygisk","hma"].forEach(function(k){
       setCheckState(k,"missing","Unable to check",error&&error.message?error.message:"Shell interface unavailable.");
     });
   });

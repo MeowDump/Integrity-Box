@@ -6,7 +6,7 @@ const ANNOUNCEMENT_URL = "https://raw.githubusercontent.com/MeowDump/Integrity-B
 const LOG_PAGE_SIZE = 160;
 const UI_CACHE_NAME = "integrity-box-ui-v2";
 const UI_SETTINGS_FILE = `${BOXBRAIN}/integrity_box_ui_settings`;
-const UI_DEFAULTS = {scale:90,fullscreen:true,backgroundMusic:false,edgeSwipe:true,edgeTap:false,backButton:true,tabSwipe:true,gestureRight:false,openingToasts:true,skipIntro:false,uiStyle:false,uiLayout:"studio",uiCache:true,lang:"en",customFontEnabled:true,tileSize:95};
+const UI_DEFAULTS = {scale:90,fullscreen:true,backgroundMusic:false,edgeSwipe:true,edgeTap:false,backButton:true,tabSwipe:true,gestureRight:false,openingToasts:true,skipIntro:false,uiCache:true,lang:"en",customFontEnabled:true,tileSize:95,animations:true};
 let uiSettings = {...UI_DEFAULTS};
 (function hydrateUISettings(){
   try{
@@ -19,20 +19,41 @@ let uiSettings = {...UI_DEFAULTS};
       edgeTap:localStorage.getItem("ibEdgeTap"),
       backButton:localStorage.getItem("ibBackButton"),
       tabSwipe:localStorage.getItem("ibTabSwipe"),
+      animations:localStorage.getItem("ibAnimations"),
       gestureRight:localStorage.getItem("ibGestureRight"),
       openingToasts:localStorage.getItem("ibOpeningToasts"),
       skipIntro:localStorage.getItem("ibSkipIntro"),
-      uiStyle:localStorage.getItem("ibUIStyle"),
-      uiLayout:localStorage.getItem("ibUILayout"),
       uiCache:localStorage.getItem("ibUICache"),
       lang:localStorage.getItem("ibLang")
     };
     if(Number.isFinite(saved.scale))uiSettings.scale=Math.min(120,Math.max(80,saved.scale));
-    for(const key of ["fullscreen","backgroundMusic","edgeSwipe","edgeTap","backButton","tabSwipe","gestureRight","openingToasts","skipIntro","uiStyle","uiCache"])if(saved[key]!==null)uiSettings[key]=saved[key]==="1";
-    if(typeof saved.uiLayout==="string"&&["standard","modern","studio"].includes(saved.uiLayout))uiSettings.uiLayout=saved.uiLayout;
+    for(const key of ["fullscreen","backgroundMusic","edgeSwipe","edgeTap","backButton","tabSwipe","gestureRight","openingToasts","skipIntro","uiCache","animations"])if(saved[key]!==null)uiSettings[key]=saved[key]==="1";
     if(typeof saved.lang==="string"&&/^[a-z]{2,3}(?:[-_][A-Za-z]{2,4})?$/i.test(saved.lang))uiSettings.lang=saved.lang;
   }catch{}
+  applyAnimations();
 })();
+function animationsEnabled(){return uiSettings.animations!==false}
+function applyAnimations(){
+  const off=!animationsEnabled();
+  document.documentElement.classList.toggle("no-animations",off);
+  document.querySelectorAll("iframe").forEach(frame=>{try{applyIframeAnimations(frame.contentDocument)}catch{}});
+}
+function applyIframeAnimations(doc){
+  if(!doc?.head)return;
+  let style=doc.getElementById("ib-no-animations");
+  if(animationsEnabled()){style?.remove();return}
+  if(!style){style=doc.createElement("style");style.id="ib-no-animations";doc.head.appendChild(style)}
+  style.textContent="*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}";
+}
+function isSectionOpen(el){return !!el&&!el.classList.contains("hidden")&&!el.classList.contains("ib-collapsing")}
+function setSectionOpen(el,open){
+  if(!el)return;
+  clearTimeout(el._ibCollapse);
+  el.classList.remove("ib-collapsing");
+  if(open||!animationsEnabled()||el.classList.contains("hidden")){el.classList.toggle("hidden",!open);return}
+  el.classList.add("ib-collapsing");
+  el._ibCollapse=setTimeout(()=>{el.classList.remove("ib-collapsing");el.classList.add("hidden")},160);
+}
 function localSetting(key,fallback){try{const v=localStorage.getItem(key);return v===null?fallback:v}catch{return fallback}}
 async function loadUISettings(){
   let saved={};
@@ -44,12 +65,10 @@ async function loadUISettings(){
     }
   }catch{}
   try{
-    const legacy={scale:parseInt(localStorage.getItem("ibUiScale")||"",10),tileSize:parseInt(localStorage.getItem("ibTileSize")||"",10),customFontEnabled:localStorage.getItem("ibCustomFontEnabled")==="1",fullscreen:localStorage.getItem("ibFullscreen"),animatedBackground:localStorage.getItem("ibAnimatedBackground"),backgroundMusic:localStorage.getItem("ibBackgroundMusic"),openingToasts:localStorage.getItem("ibOpeningToasts"),skipIntro:localStorage.getItem("ibSkipIntro"),uiStyle:localStorage.getItem("ibUIStyle"),uiLayout:localStorage.getItem("ibUILayout"),uiCache:localStorage.getItem("ibUICache"),lang:localStorage.getItem("ibLang")};
+    const legacy={scale:parseInt(localStorage.getItem("ibUiScale")||"",10),tileSize:parseInt(localStorage.getItem("ibTileSize")||"",10),customFontEnabled:localStorage.getItem("ibCustomFontEnabled")==="1",fullscreen:localStorage.getItem("ibFullscreen"),animatedBackground:localStorage.getItem("ibAnimatedBackground"),backgroundMusic:localStorage.getItem("ibBackgroundMusic"),openingToasts:localStorage.getItem("ibOpeningToasts"),skipIntro:localStorage.getItem("ibSkipIntro"),uiCache:localStorage.getItem("ibUICache"),lang:localStorage.getItem("ibLang")};
     if(saved.scale===undefined&&Number.isFinite(legacy.scale))saved.scale=Math.min(120,Math.max(80,legacy.scale));
-    if(saved.uiLayout===undefined&&["standard","modern","studio"].includes(legacy.uiLayout))saved.uiLayout=legacy.uiLayout;
-    if(saved.uiLayout===undefined)saved.uiLayout=legacy.uiStyle==="1"?"modern":"standard";
     for(const [k,v] of Object.entries(legacy)){
-      if(saved[k]!==undefined||typeof v!=="string"||v===""||k==="scale"||k==="tileSize"||k==="customFontEnabled"||k==="lang"||k==="uiLayout")continue;
+      if(saved[k]!==undefined||typeof v!=="string"||v===""||k==="scale"||k==="tileSize"||k==="customFontEnabled"||k==="lang")continue;
       saved[k]=v==="1";
     }
     if(typeof legacy.lang==='string'&&/^[a-z]{2,3}(?:[-_][A-Za-z]{2,4})?$/i.test(legacy.lang))saved.lang=legacy.lang;
@@ -58,11 +77,10 @@ async function loadUISettings(){
   uiSettings.scale=Math.min(120,Math.max(80,parseInt(uiSettings.scale,10)||90));
   uiSettings.tileSize=Math.min(200,Math.max(80,parseInt(uiSettings.tileSize,10)||95));
   uiSettings.customFontEnabled=uiSettings.customFontEnabled!==false;
-  if(!["standard","modern","studio"].includes(uiSettings.uiLayout))uiSettings.uiLayout=uiSettings.uiStyle?"modern":"studio";
-  uiSettings.uiStyle=uiSettings.uiLayout==="modern";
   document.documentElement.classList.remove("animated-background");
   document.body?.classList.remove("animated-background");
-  for(const key of ["fullscreen","backgroundMusic","edgeSwipe","edgeTap","backButton","tabSwipe","gestureRight","openingToasts","skipIntro","uiStyle","uiCache"])uiSettings[key]=!!uiSettings[key];
+  for(const key of ["fullscreen","backgroundMusic","edgeSwipe","edgeTap","backButton","tabSwipe","gestureRight","openingToasts","skipIntro","uiCache","animations"])uiSettings[key]=!!uiSettings[key];
+  applyAnimations();
   if(typeof uiSettings.lang!=="string"||!uiSettings.lang)uiSettings.lang="en";
   const needsInitialSave=!Object.keys(saved).length || Object.keys(UI_DEFAULTS).some(key=>saved[key]===undefined);
   if(needsInitialSave)persistUISettings();
@@ -82,11 +100,10 @@ function syncSettingsToLocalStorage(){
     localStorage.setItem("ibEdgeTap",uiSettings.edgeTap?"1":"0");
     localStorage.setItem("ibBackButton",uiSettings.backButton?"1":"0");
     localStorage.setItem("ibTabSwipe",uiSettings.tabSwipe?"1":"0");
+    localStorage.setItem("ibAnimations",uiSettings.animations?"1":"0");
     localStorage.setItem("ibGestureRight",uiSettings.gestureRight?"1":"0");
     localStorage.setItem("ibOpeningToasts",uiSettings.openingToasts?"1":"0");
     localStorage.setItem("ibSkipIntro",uiSettings.skipIntro?"1":"0");
-    localStorage.setItem("ibUIStyle",uiSettings.uiLayout==="modern"?"1":"0");
-    localStorage.setItem("ibUILayout",uiSettings.uiLayout);
     localStorage.setItem("ibUICache",uiSettings.uiCache?"1":"0");
     localStorage.setItem("ibLang",uiSettings.lang);
   }catch{}
@@ -111,9 +128,9 @@ async function setUISetting(key,value){uiSettings[key]=value;persistUISettings()
 let selectedLog = null, logLines = [], logOffset = 0, activeLogLevel = "ALL", logSearch = "", logDate = "";
 const modalBackdrop = document.getElementById("modal-backdrop"), modalTitle = document.getElementById("modal-title"), modalOutput = document.getElementById("modal-output"), modalClose = document.getElementById("modal-close");
 let openingToastsEnabled=true;
-const messageMap={kill:{success:"DroidGuard has been restarted",type:"info"},user:{start:"Blacklist Unnecessary Apps",type:"info"},stop:{success:"Switched to Blacklist Mode",type:"info"},start:{success:"Switched to Whitelist Mode",type:"info"},xml:{start:"Scanning xml files..",type:"info"},addon:{start:"Auto Mode is recommended..",type:"info"},conflict:{start:"Choose ROOT implementation..",type:"info"},pixel:{start:"Spoof your device to app",type:"info"},patch:{start:"Opening configuration..",type:"info"},aosp:{success:"Switched to AOSP Keybox",type:"info"},"resetprop.sh":{success:"Done, Reopen detector to check",type:"info"},selinux:{success:"Spoofed to Enforcing",type:"info"},piffork:{start:"All changes will be applied immediately",type:"info"},propspoofer:{start:"These will be applied till reboot",type:"info"},nogms:{success:"Reboot to apply changes",type:"info"},yesgms:{start:"Reboot to apply changes",type:"info"},"key.sh":{success:"Keybox has been updated",type:"info"},flags:{start:"These requires Reboot / Action",type:"info"},ctrl:{start:"For those using ROM inbuilt spoofing",type:"info"},"force_override.sh":{start:"Done",type:"info"},pif:{start:"You can update fingerprint without internet",type:"info"},vending:{start:"This will clear data of Play Services & Store",type:"info"},zygisknext:{start:"Whatever you say cutie",type:"info"},cache:{start:"This will delete temporary unnecessary files",type:"info"},hide:{start:"This will hide basic sus paths",type:"info"},scanner:{start:"Click on Run Scan",success:"Detection Complete",type:"info"},support:{start:"Become a Supporter",type:"info"},report:{start:"What's wrong buddy?",type:"info"},status:{start:"Informs you about keybox & fingerprint validity",type:"info"},"hma.sh":{success:"Done",type:"info"},ulock:{success:"Done",type:"info"},nuke:{start:"Coming Soon",type:"info"},spoofing:{start:"These are for custom ROM users",type:"info"},downloader:{start:"Some useful stuff you may need",type:"info"},hash:{start:"Paste your boot hash buddy",success:"Boot hash operation complete",type:"success"}};
+const messageMap={kill:{success:"DroidGuard has been restarted",type:"info"},user:{start:"Blacklist Unnecessary Apps",type:"info"},stop:{success:"Switched to Blacklist Mode",type:"info"},start:{success:"Switched to Whitelist Mode",type:"info"},xml:{start:"Scanning xml files..",type:"info"},repair:{start:"Let's fix everything together",type:"info"},conflict:{start:"Choose ROOT implementation..",type:"info"},pixel:{start:"Spoof your device to app",type:"info"},patch:{start:"Opening configuration..",type:"info"},aosp:{success:"Switched to AOSP Keybox",type:"info"},"resetprop.sh":{success:"Done, Reopen detector to check",type:"info"},selinux:{success:"Spoofed to Enforcing",type:"info"},piffork:{start:"All changes will be applied immediately",type:"info"},propspoofer:{start:"These will be applied till reboot",type:"info"},nogms:{success:"Reboot to apply changes",type:"info"},yesgms:{start:"Reboot to apply changes",type:"info"},"key.sh":{success:"Keybox has been updated",type:"info"},flags:{start:"These requires Reboot / Action",type:"info"},ctrl:{start:"For those using ROM inbuilt spoofing",type:"info"},"force_override.sh":{start:"Done",type:"info"},pif:{start:"You can update fingerprint without internet",type:"info"},vending:{start:"This will clear data of Play Services & Store",type:"info"},zygisknext:{start:"Whatever you say cutie",type:"info"},cache:{start:"This will delete temporary unnecessary files",type:"info"},hide:{start:"This will hide basic sus paths",type:"info"},scanner:{start:"Click on Run Scan",success:"Detection Complete",type:"info"},support:{start:"Become a Supporter",type:"info"},report:{start:"What's wrong buddy?",type:"info"},status:{start:"Informs you about keybox & fingerprint validity",type:"info"},"hma.sh":{success:"Done",type:"info"},ulock:{success:"Done",type:"info"},nuke:{start:"Coming Soon",type:"info"},spoofing:{start:"These are for custom ROM users",type:"info"},downloader:{start:"Some useful stuff you may need",type:"info"},hash:{start:"Paste your boot hash buddy",success:"Boot hash operation complete",type:"success"}};
 function popup(msg,type="info"){try{if(typeof window.toast==="function"){window.toast(String(msg));return}if(window.kernelsu&&typeof window.kernelsu.toast==="function"){window.kernelsu.toast(String(msg));return}if(typeof ksu==="object"&&typeof ksu.toast==="function"){ksu.toast(String(msg));return}}catch{}const n=document.createElement("div");n.className="webui-popup";n.textContent=msg;const colors={error:"#FF4C4C",success:"#0ED000",info:"#1592FF",warn:"#FFB500"};const bg=colors[type]||colors.info;n.style.background=bg+"dd";n.style.color=type==="success"?"#0a1f0f":"#fff";document.body.appendChild(n);requestAnimationFrame(()=>{n.style.top="24px";n.style.opacity="1"});setTimeout(()=>{n.style.top="-80px";n.style.opacity="0";setTimeout(()=>n.remove(),400)},2800)}
-async function runShell(cmd){
+async function runShell(cmd,timeoutMs=15000){
   if(!cmd)throw new Error("Empty shell command");
   const api=(typeof window.ksu!=="undefined"&&window.ksu)||(typeof window.kernelsu!=="undefined"&&window.kernelsu)||(typeof ksu!=="undefined"&&ksu)||(typeof kernelsu!=="undefined"&&kernelsu);
   if(!api||typeof api.exec!=="function")throw new Error("KSU API unavailable");
@@ -131,7 +148,7 @@ async function runShell(cmd){
         result.then(value=>finish(true,value?.stdout??value??""),error=>finish(false,error));
       }
     }catch(e){finish(false,e)}
-    setTimeout(()=>{if(!settled)finish(false,new Error("Shell command timed out"))},15000);
+    setTimeout(()=>{if(!settled)finish(false,new Error("Shell command timed out"))},timeoutMs);
   });
 }
 async function setFullScreen(enabled){
@@ -230,6 +247,7 @@ function createIframeUI(url,config){
   iframeLayer.appendChild(iframe);
   iframe.addEventListener("load",()=>{
     if(localStorage.getItem("ibCustomFontEnabled")==="1")applyCustomFont(true);
+    try{applyIframeAnimations(iframe.contentDocument)}catch{}
   });
   document.body.classList.add("iframe-open");
   document.documentElement.classList.add("iframe-open");
@@ -251,9 +269,16 @@ function createIframeUI(url,config){
     iframeHistoryToken="";
     iframeCloseHandler=null;
     try{window.removeEventListener("ibAnimatedBackgroundChange",syncIframeTheme)}catch{}
-    iframe.src="about:blank";
-    iframe.remove();
-    iframeLayer.remove();
+    if(animationsEnabled()){
+      iframe.removeAttribute("id");
+      iframeLayer.style.pointerEvents="none";
+      iframeLayer.classList.add("closing");
+      setTimeout(()=>{iframe.src="about:blank";iframeLayer.remove()},180);
+    }else{
+      iframe.src="about:blank";
+      iframe.remove();
+      iframeLayer.remove();
+    }
     edge?.remove();
     backBtn?.remove();
     cleanupIframeState();
@@ -723,14 +748,14 @@ async function updateDashboard(force=false){
     const selinuxValue=String(props.SELINUX||"Unknown").trim();
     const permissive=/^permissive$/i.test(selinuxValue);
     const deviceSelinux=document.getElementById("overview-selinux"),configSelinux=document.getElementById("status-selinux");
-    [deviceSelinux,configSelinux].forEach(el=>{if(!el)return;el.classList.toggle("is-selinux-warning",permissive);el.textContent=permissive?"Permissive — Please change your ROM":selinuxValue||"Unknown"});
+    [deviceSelinux,configSelinux].forEach(el=>{if(!el)return;el.classList.toggle("is-selinux-warning",permissive);el.textContent=permissive?"Permissive - Please change your ROM":selinuxValue||"Unknown"});
   }catch(e){console.warn("System information query failed",e)}
   const jobs=[
     (async()=>{try{const r=await runShell("if command -v magisk >/dev/null 2>&1; then echo Magisk; elif [ -d /data/adb/ksu ] || command -v ksud >/dev/null 2>&1; then echo KernelSU; elif [ -d /data/adb/ap ] || command -v apd >/dev/null 2>&1; then echo APatch; else echo Unknown; fi");const e=document.getElementById("overview-root");if(e)e.textContent=r.trim()||"Unknown"}catch{const e=document.getElementById("overview-root");if(e)e.textContent="Unavailable"}})(),
     overviewTrackApps(),overviewDetectWebView(),overviewLoadModules(),overviewCountUserApps()
   ];
   await Promise.all(jobs);
-  const config=`B=${BOXBRAIN}; M=/data/adb/modules/integrity-box; printf 'LINEAGE='; if getprop ro.lineage.version | grep -qi lineage || getprop ro.build.display.id | grep -qi lineage || getprop ro.build.version.incremental | grep -qi lineage; then echo Detected; else echo Spoofed; fi; printf 'PIXEL='; [ -f "$M/config.meow" ] && awk -F= '/^MODEL=/{print $2;exit}' "$M/config.meow" || echo None; printf 'TARGET='; [ -f /data/adb/tricky_store/target.txt ] && awk 'NF{n++} END{print n+0}' /data/adb/tricky_store/target.txt || echo 0; printf 'APPS='; [ -f "$M/apps.txt" ] && awk 'NF{n++} END{print n+0}' "$M/apps.txt" || echo 0; printf 'ZYGOTE='; [ -e "$M/stop" ] && echo Disabled || echo Enabled; printf 'ZYGISKLESS='; [ -d "$M/zygisk" ] && echo Disabled || echo Enabled; printf 'BLACKLIST='; [ -f "$B/blacklist.txt" ] && awk 'NF{n++} END{print n+0}' "$B/blacklist.txt" || echo 0; printf 'ADVANCED='; [ -e "$B/PIF/advanced" ] && echo Enabled || echo Disabled; printf 'ROM='; if [ -e "$B/disablevending" ] && [ -e "$B/disablegms" ]; then echo Disabled; elif [ -e "$B/disablevending" ] || [ -e "$B/disablegms" ]; then echo 'Partially disabled'; else echo 'Not configured'; fi; printf 'HASH='; [ -s "$B/hash.txt" ] && echo Configured || echo Disabled; printf 'SELINUX='; getenforce 2>/dev/null || echo Unknown; printf 'EXPIRY='; grep -i 'Estimated Expiry' "$M/config.meow" 2>/dev/null | head -n1 | cut -d':' -f2-`;
+  const config=`B=${BOXBRAIN}; M=/data/adb/modules/integrity-box; printf 'LINEAGE='; if getprop ro.lineage.version | grep -qi lineage || getprop ro.build.display.id | grep -qi lineage || getprop ro.build.version.incremental | grep -qi lineage; then echo Detected; else echo Spoofed; fi; printf 'PIXEL='; [ -f "$M/integrity.box.prop" ] && awk -F= '/^MODEL=/{print $2;exit}' "$M/integrity.box.prop" || echo None; printf 'TARGET='; [ -f /data/adb/tricky_store/target.txt ] && awk 'NF{n++} END{print n+0}' /data/adb/tricky_store/target.txt || echo 0; printf 'APPS='; [ -f "$M/apps.txt" ] && awk 'NF{n++} END{print n+0}' "$M/apps.txt" || echo 0; printf 'ZYGOTE='; [ -e "$M/stop" ] && echo Disabled || echo Enabled; printf 'ZYGISKLESS='; [ -d "$M/zygisk" ] && echo Disabled || echo Enabled; printf 'BLACKLIST='; [ -f "$B/blacklist.txt" ] && awk 'NF{n++} END{print n+0}' "$B/blacklist.txt" || echo 0; printf 'ADVANCED='; [ -e "$B/PIF/advanced" ] && echo Enabled || echo Disabled; printf 'ROM='; if [ -e "$B/disablevending" ] && [ -e "$B/disablegms" ]; then echo Disabled; elif [ -e "$B/disablevending" ] || [ -e "$B/disablegms" ]; then echo 'Partially disabled'; else echo 'Not configured'; fi; printf 'HASH='; [ -s "$B/hash.txt" ] && echo Configured || echo Disabled; printf 'SELINUX='; getenforce 2>/dev/null || echo Unknown; printf 'EXPIRY='; grep -i 'Estimated Expiry' "$M/integrity.box.prop" 2>/dev/null | head -n1 | cut -d':' -f2-`;
   try{
     const c={};(await runShell(config)).split(/\r?\n/).forEach(line=>{const i=line.indexOf("=");if(i>0)c[line.slice(0,i)]=line.slice(i+1).trim()});
     const map={LINEAGE:"LineageProp",PIXEL:"pixel",TARGET:"target",APPS:"apps",ZYGOTE:"zygote",ZYGISKLESS:"zygiskless",BLACKLIST:"blacklist",ADVANCED:"advanced",ROM:"rom-spoofing",HASH:"boot-hash",SELINUX:"selinux"};
@@ -740,7 +765,7 @@ async function updateDashboard(force=false){
     if(exp){const dt=new Date(exp.replace(/[^0-9-]/g,"")+"T00:00:00");setStatus("expiry",isNaN(dt.getTime())?"Unknown":Math.max(0,Math.floor((dt-new Date())/86400000))+" days")}else setStatus("expiry","Unknown");
     const statusSelinux=document.getElementById("status-selinux");
     const permissive=/^permissive$/i.test(c.SELINUX||"");
-    if(statusSelinux){statusSelinux.classList.toggle("is-selinux-warning",permissive);statusSelinux.textContent=permissive?"Permissive — Please change your ROM":(c.SELINUX||"Unknown")}
+    if(statusSelinux){statusSelinux.classList.toggle("is-selinux-warning",permissive);statusSelinux.textContent=permissive?"Permissive - Please change your ROM":(c.SELINUX||"Unknown")}
   }catch(e){console.warn("Integrity Box configuration query failed",e)}
   if(stamp)stamp.textContent="Updated "+new Date().toLocaleTimeString();
   window.__ibOverviewLoaded=true;
@@ -750,15 +775,25 @@ async function updateDashboard(force=false){
     if(refresh)refresh.disabled=false;
   }
 }
-function attachButtonListeners(){document.querySelectorAll(".list-row:not(.static)").forEach(btn=>{if(btn._attached)return;btn._attached=true;btn.addEventListener("click",async()=>{const script=btn.dataset.script,type=btn.dataset.type;btn.style.pointerEvents="none";btn.style.opacity=".5";try{const iframeTypes=["scanner","hash","user","flags","cache","nuke","piffork","propspoofer","pif","vending","downloader","support","report","spoofing","status","tee","xml","addon","conflict","pixel","hide","patch","source","ctrl"];if(iframeTypes.includes(type)){const pathMap={ctrl:"./Control/integritybox.html",hash:"./BootHash/integritybox.html",flags:"./Flags/integritybox.html",piffork:"./PlayIntegrityBox/integritybox.html",propspoofer:"./PropSpoofer/integritybox.html",vending:"./Certified/integritybox.html",support:"./Support/integritybox.html",report:"./Report/integritybox.html",user:"./TrickyStore/integritybox.html",xml:"./KeyboxLoader/integritybox.html",addon:"./Addon/integritybox.html",conflict:"./RootImplementation/integritybox.html",source:"./KeyboxSource/integritybox.html",pixel:"./Pixel/integritybox.html",hide:"./HideMyFiles/integritybox.html",spoofing:"./Spoofing/integritybox.html",downloader:"./Downloader/integritybox.html",tee:"./TEEsimulator/index.html"};const msg=messageMap[(type||script||"").replace(/\.sh$/i,"")];if(openingToastsEnabled)popup(msg?.start||"Opening...",msg?.type||"info");return openIframe(pathMap[type],{external:type==="support"})}if(script){if(messageMap[script]?.start)popup(messageMap[script].start,messageMap[script].type);await runShell(`sh ${MODDIR}/${script}`);if(messageMap[script]?.success)popup(messageMap[script].success,messageMap[script].type)}}catch(e){popup("Error: "+e.message,"error")}finally{btn.style.pointerEvents="";btn.style.opacity="";setTimeout(()=>{if(document.getElementById("home-view-overview")?.classList.contains("active"))updateDashboard(true)},500)}})})}
-function activateHomeSubtab(key){
+function attachButtonListeners(){document.querySelectorAll(".list-row:not(.static)").forEach(btn=>{if(btn._attached)return;btn._attached=true;btn.addEventListener("click",async()=>{const script=btn.dataset.script,type=btn.dataset.type;btn.style.pointerEvents="none";btn.style.opacity=".5";try{const iframeTypes=["scanner","user","flags","cache","nuke","piffork","propspoofer","pif","vending","downloader","support","report","spoofing","status","tee","xml","repair","conflict","pixel","hide","patch","source","ctrl"];if(iframeTypes.includes(type)){const pathMap={ctrl:"./Control/integritybox.html",flags:"./Flags/integritybox.html",piffork:"./PlayIntegrityBox/integritybox.html",propspoofer:"./PropSpoofer/integritybox.html",vending:"./Certified/integritybox.html",support:"./Support/integritybox.html",report:"./Report/integritybox.html",user:"./TrickyStore/integritybox.html",xml:"./KeyboxLoader/integritybox.html",repair:"./RepairMode/integritybox.html",conflict:"./RootImplementation/integritybox.html",source:"./KeyboxSource/integritybox.html",pixel:"./Pixel/integritybox.html",hide:"./HideMyFiles/integritybox.html",spoofing:"./Spoofing/integritybox.html",downloader:"./Downloader/integritybox.html",tee:"./TEEsimulator/index.html"};const msg=messageMap[(type||script||"").replace(/\.sh$/i,"")];if(openingToastsEnabled)popup(msg?.start||"Opening...",msg?.type||"info");return openIframe(pathMap[type],{external:type==="support"})}if(script){if(messageMap[script]?.start)popup(messageMap[script].start,messageMap[script].type);await runShell(`sh ${MODDIR}/${script}`);if(messageMap[script]?.success)popup(messageMap[script].success,messageMap[script].type)}}catch(e){popup("Error: "+e.message,"error")}finally{btn.style.pointerEvents="";btn.style.opacity="";setTimeout(()=>{if(document.getElementById("home-view-diagnostics")?.classList.contains("active"))updateDashboard(true)},500)}})})}
+function activateHomeSubtab(key,toTop){
   const safe=key||"status";
-  document.querySelectorAll(".home-subtab").forEach(b=>b.classList.toggle("active",b.dataset.subtab===safe));
+  const view=document.getElementById("home-view-"+safe);
+  if(view&&!view.classList.contains("active")){
+    const tabs=Array.from(document.querySelectorAll(".home-subtab"));
+    const from=tabs.findIndex(b=>b.classList.contains("active")),to=tabs.findIndex(b=>b.dataset.subtab===safe);
+    view.classList.remove("swipe-next","swipe-prev");
+    if(animationsEnabled()&&from>=0&&to>=0&&from!==to)view.classList.add(to>from?"swipe-next":"swipe-prev");
+    const panel=document.getElementById("tab-home");
+    if(toTop&&panel&&panel.scrollTop>0){panel.style.scrollBehavior="auto";panel.scrollTop=0;panel.style.scrollBehavior=""}
+  }
+  document.querySelectorAll(".home-subtab").forEach(b=>{const on=b.dataset.subtab===safe;b.classList.toggle("active",on);b.setAttribute("aria-selected",String(on));if(on)b.scrollIntoView({block:"nearest",inline:"nearest"})});
   document.querySelectorAll(".home-view").forEach(v=>v.classList.toggle("active",v.id==="home-view-"+safe));
   if(safe==="logs")loadLogFiles();
   if(safe==="announcements")loadAnnouncements();
   if(safe==="status")refreshKeyboxStatus();
-  if(safe==="overview")requestAnimationFrame(()=>updateDashboard());
+  if(safe==="overview"){renderSystemSettings();if(systemSettings.ready)syncSystemSettings()}
+  if(safe==="diagnostics")requestAnimationFrame(()=>updateDashboard());
 }
 function initHomeSubtabs(){
   document.querySelectorAll(".home-subtab").forEach(btn=>{
@@ -832,7 +867,13 @@ function bindAnnouncementImages(out){
     img.setAttribute("role","button");
     img.setAttribute("aria-label",img.alt||"Open announcement image");
     const open=()=>openAnnouncementImage(url.href,img.alt||"");
-    img.addEventListener("click",open);
+    img.addEventListener("error",()=>{
+      const broken=document.createElement("span");
+      broken.className="announcement-image-broken";
+      broken.textContent="Image unavailable";
+      img.replaceWith(broken);
+    },{once:true});
+    img.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();open()});
     img.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   });
 }
@@ -840,12 +881,19 @@ let announcementImageScale=1;
 function openAnnouncementImage(src,caption){
   const overlay=document.getElementById("announcement-image-overlay"),img=document.getElementById("announcement-image-full"),label=document.getElementById("announcement-image-caption");
   if(!overlay||!img)return;
+  announcementImageScale=1;delete img.dataset.baseWidth;updateAnnouncementImageScale();
+  img.onload=()=>{img.dataset.baseWidth=String(img.getBoundingClientRect().width||img.naturalWidth||0)};
+  img.onerror=()=>{if(label)label.textContent="Image unavailable"};
   img.src=src;img.alt=caption||"Announcement image";if(label)label.textContent=caption||"Announcement image";
-  announcementImageScale=1;updateAnnouncementImageScale();overlay.hidden=false;document.body.classList.add("announcement-image-open");
+  overlay.hidden=false;document.body.classList.add("announcement-image-open");
 }
 function updateAnnouncementImageScale(){
   const img=document.getElementById("announcement-image-full"),reset=document.getElementById("announcement-image-zoom-reset");
-  if(img)img.style.transform=`scale(${announcementImageScale})`;
+  if(img){
+    const base=parseFloat(img.dataset.baseWidth||"0");
+    if(announcementImageScale===1||!base){img.style.width="";img.classList.remove("is-zoomed")}
+    else{img.style.width=`${Math.round(base*announcementImageScale)}px`;img.classList.add("is-zoomed")}
+  }
   if(reset)reset.textContent=`${Math.round(announcementImageScale*100)}%`;
 }
 function initAnnouncementImageViewer(){
@@ -989,8 +1037,17 @@ function initLogFileToggle(){
   const section=document.getElementById('logs-file-section'),toggle=document.getElementById('logs-file-toggle');
   if(!section||!toggle)return;
   toggle.addEventListener('click',()=>{
-    const collapsed=section.classList.toggle('collapsed');
-    toggle.setAttribute('aria-expanded',String(!collapsed));
+    clearTimeout(section._ibCollapse);
+    const closing=section.classList.contains('ib-collapsing');
+    section.classList.remove('ib-collapsing');
+    const collapse=!closing&&!section.classList.contains('collapsed');
+    toggle.setAttribute('aria-expanded',String(!collapse));
+    if(collapse&&animationsEnabled()){
+      section.classList.add('ib-collapsing');
+      section._ibCollapse=setTimeout(()=>{section.classList.remove('ib-collapsing');section.classList.add('collapsed')},160);
+      return;
+    }
+    section.classList.toggle('collapsed',collapse);
   });
 }
 function initLogRefresh(){
@@ -1164,6 +1221,8 @@ function initInterfaceSettings(){
   if(uiSettings.backgroundMusic)startBackgroundMusic();
   if(fullscreen){fullscreen.checked=uiSettings.fullscreen;if(uiSettings.fullscreen)setTimeout(()=>setFullScreen(true),120);fullscreen.addEventListener("change",()=>setFullScreen(fullscreen.checked))}
   if(toasts){openingToastsEnabled=uiSettings.openingToasts;toasts.checked=openingToastsEnabled;toasts.addEventListener("change",()=>{openingToastsEnabled=toasts.checked;setUISetting("openingToasts",openingToastsEnabled)})}
+  const animations=document.getElementById("toggle-animations");
+  if(animations){animations.checked=animationsEnabled();animations.addEventListener("change",()=>{uiSettings.animations=animations.checked;applyAnimations();persistUISettings();popup(animations.checked?"Animations enabled":"Animations disabled")})}
   if(skipIntro){skipIntro.checked=uiSettings.skipIntro;skipIntro.addEventListener("change",()=>{const on=skipIntro.checked;document.documentElement.classList.toggle("skip-intro",on);setUISetting("skipIntro",on);if(on)document.getElementById("intro-overlay")?.remove()})}
   if(edgeSwipe){edgeSwipe.checked=uiSettings.edgeSwipe;edgeTap.checked=uiSettings.edgeTap;backButton.checked=uiSettings.backButton;tabSwipe.checked=uiSettings.tabSwipe;updateSideButtons(uiSettings.gestureRight);edgeSwipe.addEventListener("change",async()=>{uiSettings.edgeSwipe=edgeSwipe.checked;await persistUISettings();popup(edgeSwipe.checked?"Edge swipe enabled":"Edge swipe disabled")});edgeTap.addEventListener("change",async()=>{uiSettings.edgeTap=edgeTap.checked;await persistUISettings();popup(edgeTap.checked?"Edge tap enabled":"Edge tap disabled")});backButton.addEventListener("change",async()=>{uiSettings.backButton=backButton.checked;await persistUISettings();popup(backButton.checked?"Floating back button enabled":"Floating back button disabled")});tabSwipe.addEventListener("change",async()=>{uiSettings.tabSwipe=tabSwipe.checked;await persistUISettings();popup(tabSwipe.checked?"Tab swipe enabled":"Tab swipe disabled")});left.onclick=()=>setGestureSide(false);right.onclick=()=>setGestureSide(true)}}
 function updateSideButtons(isRight){document.getElementById("gesture-left")?.classList.toggle("active",!isRight);document.getElementById("gesture-right")?.classList.toggle("active",isRight);const l=document.getElementById("gesture-side-label");if(l)l.textContent=isRight?"Right edge":"Left edge"}
@@ -1185,9 +1244,6 @@ function applyMinimalSimplicity(enabled){
   const launcher=document.getElementById("minimal-action-launcher");
   const hideByType=new Map([
     ["repair",["repair mode"]],
-    ["addon",["customize scope"]],
-    ["conflict",["conflict resolver"]],
-    ["report",["report a problem"]],
     ["support",["webui translation team"]]
   ]);
   if(launcher){
@@ -1285,6 +1341,24 @@ function setMinimalAllActions(enabled){
   }
 }
 
+async function autoEnableMinimalSimplicityForModules(){
+  const trickyStoreDisable="/data/adb/modules/tricky_store/disable";
+  const trickyStoreDir="/data/adb/modules/tricky_store";
+  const teeSimDir="/data/adb/modules/teesim";
+  const ohMyKeymintDir="/data/adb/modules/oh_my_keymint";
+  try{
+    const result=await runShell(
+      `if [ -f ${shellQuote(trickyStoreDisable)} ] || [ ! -d ${shellQuote(trickyStoreDir)} ] || [ -d ${shellQuote(teeSimDir)} ] || [ -d ${shellQuote(ohMyKeymintDir)} ]; then printf '1'; else printf '0'; fi`
+    );
+    const shouldEnable=result.trim()==="1";
+    applyMinimalSimplicity(shouldEnable);
+    return shouldEnable;
+  }catch(error){
+    console.warn("Could not check module state for automatic Simplicity Mode:",error.message);
+    return false;
+  }
+}
+
 function initializeMinimalInterfaceToggles(){
   let hideDescriptions=true,simplicityEnabled=false;
   try{hideDescriptions=localStorage.getItem("ibMinimalHideTileDescriptions")!=="0"}catch{}
@@ -1361,29 +1435,8 @@ function initCustomFont(){
   });
 }
 function initUIStyle(){
-  const selector=document.getElementById("ui-layout-selector");
-  if(!selector)return;
-  const options=Array.from(selector.querySelectorAll("[data-layout]"));
-  const apply=async layout=>{
-    if(!["standard","modern","studio"].includes(layout))layout="standard";
-    document.documentElement.classList.toggle("ui-alt",layout==="modern");
-    document.documentElement.classList.toggle("ui-studio",layout==="studio");
-    document.documentElement.classList.toggle("minimalist-active",layout==="studio");
-    setMinimalAllActions(layout==="studio");
-    options.forEach(option=>{
-      const active=option.dataset.layout===layout;
-      option.classList.toggle("active",active);
-      option.setAttribute("aria-pressed",String(active));
-      option.disabled=active;
-    });
-    const label=document.getElementById("ui-style-label");
-    if(label)label.textContent=layout==="studio"?"Minimalist":layout.charAt(0).toUpperCase()+layout.slice(1);
-    uiSettings.uiLayout=layout;
-    uiSettings.uiStyle=layout==="modern";
-    await persistUISettings();
-  };
-  apply(uiSettings.uiLayout|| (uiSettings.uiStyle?"modern":"studio"));
-  options.forEach(option=>option.addEventListener("click",()=>{if(!option.disabled)apply(option.dataset.layout)}));
+  document.documentElement.classList.add("ui-studio","minimalist-active","minimal-all-actions");
+  setMinimalAllActions(true);
 }
 
 
@@ -1421,15 +1474,709 @@ function initScale(){
   reset?.addEventListener("click",()=>apply(90));
   apply(uiSettings.scale);
 }
+const SYSTEM_PROP="/data/adb/modules/integrity-box/integrity.box.prop";
+const ADBLOCK_SCRIPT=`${MODDIR}/adblock.sh`;
+const ADBLOCK_LISTS={adaway:"AdAway",stevenblack:"StevenBlack","1hosts":"1Hosts Lite",goodbyeads:"GoodbyeAds"};
+const systemSettings={state:null,seq:0,ready:false};
+function systemSettingsEls(){
+  return{
+    rkp:document.getElementById("overview-rkp-toggle"),
+    autopilot:document.getElementById("overview-autopilot-toggle"),
+    bootloop:document.getElementById("overview-bootloop-toggle"),
+    adblock:document.getElementById("overview-adblock-toggle"),
+    picker:document.getElementById("overview-adblock-picker"),
+    options:document.getElementById("overview-adblock-options"),
+    current:document.getElementById("overview-adblock-current"),
+    radios:[...document.querySelectorAll('input[name="overview-adblock-list"]')],
+    photos:document.getElementById("overview-photos-toggle"),
+    hashInput:document.getElementById("overview-hash-input"),
+    hashApply:document.getElementById("overview-hash-apply"),
+    hashClear:document.getElementById("overview-hash-clear"),
+    hashState:document.getElementById("overview-hash-state"),
+    hashCurrent:document.getElementById("overview-hash-current"),
+    hashValue:document.getElementById("overview-hash-value"),
+    hashSafe:document.getElementById("overview-hash-safemode"),
+    abStatus:document.getElementById("overview-adblock-status"),
+    abStatusText:document.getElementById("overview-adblock-status-text"),
+    abCountRow:document.getElementById("overview-adblock-count-row"),
+    abCount:document.getElementById("overview-adblock-count"),
+    abConflict:document.getElementById("overview-adblock-conflict"),abNote:document.getElementById("overview-adblock-note"),
+    exRow:document.getElementById("overview-adblock-exclusions-row"),
+    exPanel:document.getElementById("overview-adblock-exclusions"),
+    exCount:document.getElementById("overview-adblock-exclusions-count"),
+    exInput:document.getElementById("overview-adblock-exclusions-input"),
+    exSave:document.getElementById("overview-adblock-exclusions-save"),
+    exImport:document.getElementById("overview-adblock-exclusions-import"),
+    exExport:document.getElementById("overview-adblock-exclusions-export"),
+    exFile:document.getElementById("overview-adblock-exclusions-file"),
+    aidState:document.getElementById("overview-aid-state"),
+    aidInput:document.getElementById("overview-aid-input"),
+    aidRandom:document.getElementById("overview-aid-random"),
+    aidApply:document.getElementById("overview-aid-apply"),
+    aidValue:document.getElementById("overview-aid-value"),
+    aidRestore:document.getElementById("overview-aid-restore"),
+    aidMixed:document.getElementById("overview-aid-mixed"),
+    aidPending:document.getElementById("overview-aid-pending"),
+    aidFailed:document.getElementById("overview-aid-failed"),
+    aidNow:document.getElementById("overview-aid-now"),
+    aidAppsRow:document.getElementById("overview-aid-apps-row"),
+    aidApps:document.getElementById("overview-aid-apps")
+  };
+}
+function renderSystemSettings(){
+  const st=systemSettings.state;
+  if(!st)return;
+  const e=systemSettingsEls();
+  if(e.rkp&&!e.rkp.disabled)e.rkp.checked=st.rkp;
+  if(e.autopilot&&!e.autopilot.disabled)e.autopilot.checked=st.autopilot;
+  if(e.bootloop&&!e.bootloop.disabled)e.bootloop.checked=st.bootloop;
+  if(e.adblock&&!e.adblock.disabled)e.adblock.checked=st.adblock;
+  e.picker?.classList.toggle("hidden",!st.adblock);
+  if(!st.adblock){e.options?.classList.add("hidden");e.picker?.setAttribute("aria-expanded","false")}
+  if(e.current)e.current.textContent=st.list?ADBLOCK_LISTS[st.list]:"Not selected";
+  e.exRow?.classList.toggle("hidden",!st.adblock);
+  if(!st.adblock){e.exPanel?.classList.add("hidden");e.exRow?.setAttribute("aria-expanded","false")}
+  if(e.exCount)e.exCount.textContent=st.exclusions?String(st.exclusions):"None";
+  renderAdblockStatus(e,st);
+  e.radios.forEach(r=>{r.checked=r.value===st.list});
+  if(e.photos&&!e.photos.disabled)e.photos.checked=st.photos;
+  if(e.hashState)e.hashState.textContent=st.hash?"Configured":"Not set";
+  e.hashCurrent?.classList.toggle("hidden",!st.hash);
+  if(e.hashValue)e.hashValue.textContent=st.hash;
+  e.hashClear?.classList.toggle("hidden",!st.hash||st.safemode);
+  e.hashSafe?.classList.toggle("hidden",!st.safemode);
+  [e.hashInput,e.hashApply].forEach(el=>{if(el&&!el.dataset.busy)el.disabled=st.safemode});
+}
+function renderAdblockStatus(e,st){
+  if(!e.abStatus)return;
+  const ab=st.ab||{};
+  let text="",state="",count=0;
+  if(ab.conflict){text="Another hosts module is active";state="error"}
+  else if(st.adblock&&ab.active>0){text="Active";state="active";count=ab.active}
+  else if(st.adblock&&ab.generated>0){text="Reboot required";state="reboot";count=ab.generated}
+  else if(st.adblock){text="Hosts file not generated";state="error"}
+  else if(ab.active>0){text="Reboot required";state="reboot"}
+  e.abStatus.classList.toggle("hidden",!text);
+  e.abStatus.dataset.state=state;
+  if(e.abStatusText)e.abStatusText.textContent=text;
+  e.abCountRow?.classList.toggle("hidden",!count);
+  if(e.abCount)e.abCount.textContent=count?count.toLocaleString():"";
+  if(e.abConflict)e.abConflict.textContent=ab.conflict?"· "+ab.conflict:"";
+  e.abNote?.classList.toggle("hidden",!(state==="active"&&!ab.current&&ab.generated>0));
+}
+async function syncSystemSettings(){
+  const seq=++systemSettings.seq;
+  const ids=Object.keys(ADBLOCK_LISTS);
+  const cmd=`B=${shellQuote(BOXBRAIN)}; P=${shellQuote(SYSTEM_PROP)}; for f in rkp autopilot bootloop_saver adblock safemode ${ids.map(id=>"adblock_"+id).join(" ")}; do if [ -e "$B/$f" ]; then echo "$f=1"; else echo "$f=0"; fi; done; printf 'photos=%s\\n' "$(grep -m1 '^spoofPhotos=' "$P" 2>/dev/null | cut -d= -f2- | tr -d '\\r')"; printf 'hash=%s\\n' "$(cat "$B/hash.txt" 2>/dev/null | tr -d '\\r\\n')"; printf 'exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_exclusions" 2>/dev/null)"; sh ${shellQuote(ADBLOCK_SCRIPT)} status 2>/dev/null | sed 's/^/ab_/'`;
+  try{
+    const v={};
+    (await runShell(cmd)).split("\n").forEach(line=>{const i=line.indexOf("=");if(i>0)v[line.slice(0,i)]=line.slice(i+1).trim()});
+    if(seq!==systemSettings.seq)return;
+    systemSettings.state={
+      rkp:v.rkp==="1",autopilot:v.autopilot==="1",bootloop:v.bootloop_saver==="1",adblock:v.adblock==="1",safemode:v.safemode==="1",
+      list:ids.find(id=>v["adblock_"+id]==="1")||"",
+      photos:v.photos==="1",hash:v.hash||"",exclusions:parseInt(v.exclusions,10)||0,
+      ab:{conflict:v.ab_conflict||"",generated:parseInt(v.ab_generated,10)||0,active:parseInt(v.ab_active,10)||0,current:v.ab_current==="1"}
+    };
+    renderSystemSettings();
+  }catch(error){
+    console.warn("Could not read system settings",error);
+  }
+  if(seq===systemSettings.seq){syncAndroidId();syncScope()}
+}
+const ANDROID_ID_SCRIPT=`${MODDIR}/android_id.sh`;
+const aidState={apps:[],labels:new Map(),system:false,loaded:"",busy:false};
+function renderAndroidId(v){
+  const e=systemSettingsEls();
+  const supported=v.supported==="1",pending=v.pending==="1",running=v.running==="1"||v.result_state==="running",failed=v.result_state==="failed";
+  let state=!supported?"Unavailable":running?"Applying...":pending?"Pending":v.target?"Custom":"Default";
+  if(!running&&!pending&&v.result_state==="applied")state="Applied";
+  if(e.aidState)e.aidState.textContent=state;
+  const mixed=v.current==="mixed";
+  if(e.aidValue){e.aidValue.textContent=mixed?"":(v.current||"—");e.aidValue.classList.toggle("hidden",mixed)}
+  e.aidMixed?.classList.toggle("hidden",!mixed);
+  e.aidRestore?.classList.toggle("hidden",v.backup!=="1"||v.restoring==="1");
+  e.aidPending?.classList.toggle("hidden",!pending||!supported);
+  e.aidFailed?.classList.toggle("hidden",!(pending&&failed));
+  e.aidNow?.classList.toggle("hidden",v.live!=="1");
+  if(e.aidNow&&!e.aidNow.dataset.busy)e.aidNow.disabled=running;
+  [e.aidInput,e.aidRandom,e.aidApply,e.aidAppsRow].forEach(el=>{if(el&&!el.dataset.busy)el.disabled=!supported||running});
+  if(!supported)e.aidApps?.classList.add("hidden");
+}
+async function syncAndroidId(){
+  try{
+    const v={};
+    (await runShell(`sh ${shellQuote(ANDROID_ID_SCRIPT)} status 2>/dev/null`,30000)).split("\n").forEach(line=>{const i=line.indexOf("=");if(i>0)v[line.slice(0,i)]=line.slice(i+1).trim()});
+    renderAndroidId(v);
+  }catch(error){
+    console.warn("Could not read Android ID",error);
+  }
+}
+async function androidIdAction(control,args,success){
+  if(control){control.disabled=true;control.dataset.busy="1"}
+  try{
+    const out=(await runShell(`sh ${shellQuote(ANDROID_ID_SCRIPT)} ${args} 2>&1; true`,60000)).trim().split("\n").pop()||"";
+    if(!out.startsWith("OK|"))throw new Error(out.startsWith("ERROR|")?out.slice(6):(out||"Could not update Android ID"));
+    if(success)popup(success,"success");
+    return true;
+  }catch(error){
+    popup(error.message,"error");
+    return false;
+  }finally{
+    if(control){delete control.dataset.busy;control.disabled=false}
+    await syncAndroidId();
+  }
+}
+function randomAndroidId(){
+  const bytes=new Uint8Array(8);
+  (window.crypto||window.msCrypto).getRandomValues(bytes);
+  const id=[...bytes].map(b=>b.toString(16).padStart(2,"0")).join("");
+  return /^0+$/.test(id)?randomAndroidId():id;
+}
+function androidIdLabels(pkgs){
+  const missing=pkgs.filter(p=>!aidState.labels.has(p));
+  if(!missing.length)return;
+  try{
+    if(!(window.ksu&&typeof window.ksu.getPackagesInfo==="function"))return;
+    for(let i=0;i<missing.length;i+=40){
+      const batch=missing.slice(i,i+40);
+      let result;
+      try{result=window.ksu.getPackagesInfo(JSON.stringify(batch))}catch{result=window.ksu.getPackagesInfo(batch)}
+      const details=typeof result==="string"?JSON.parse(result):result;
+      if(Array.isArray(details))details.forEach(info=>{if(info&&info.packageName&&info.appLabel&&!info.error)aidState.labels.set(info.packageName,String(info.appLabel))});
+    }
+  }catch(error){console.warn("Package labels unavailable",error)}
+}
+function renderAndroidIdApps(){
+  const list=document.getElementById("overview-aid-list");
+  if(!list)return;
+  const q=(document.getElementById("overview-aid-search")?.value||"").trim().toLowerCase();
+  const apps=aidState.apps.filter(a=>!q||a.pkg.toLowerCase().includes(q)||(aidState.labels.get(a.pkg)||"").toLowerCase().includes(q));
+  list.textContent="";
+  if(!apps.length){
+    const empty=document.createElement("div");
+    empty.className="overview-aid-empty";
+    empty.textContent=aidState.apps.length?"No matching apps":"No apps found";
+    list.appendChild(empty);
+    return;
+  }
+  const frag=document.createDocumentFragment();
+  apps.forEach(app=>{
+    const row=document.createElement("div");
+    row.className="overview-aid-app";
+    row.setAttribute("role","listitem");
+    const icon=document.createElement("img");
+    icon.className="overview-aid-icon";
+    icon.alt="";
+    icon.loading="lazy";
+    icon.src=`ksu://icon/${app.pkg}`;
+    icon.onerror=()=>{icon.style.visibility="hidden"};
+    const info=document.createElement("div");
+    info.className="overview-aid-info i18n-skip";
+    const name=document.createElement("strong");
+    name.textContent=aidState.labels.get(app.pkg)||app.pkg;
+    const pkg=document.createElement("small");
+    pkg.textContent=app.pkg;
+    const id=document.createElement("code");
+    id.textContent=app.id||"—";
+    id.classList.toggle("changed",app.changed);
+    info.append(name,pkg,id);
+    const actions=document.createElement("div");
+    actions.className="overview-aid-actions";
+    const reset=document.createElement("button");
+    reset.type="button";
+    reset.className="overview-patch-save";
+    reset.textContent="New ID";
+    reset.addEventListener("click",()=>androidIdAppAction(reset,`app ${shellQuote(app.pkg)} ${randomAndroidId()}`));
+    actions.appendChild(reset);
+    if(app.changed){
+      const restore=document.createElement("button");
+      restore.type="button";
+      restore.className="overview-text-button";
+      restore.textContent="Restore";
+      restore.addEventListener("click",()=>androidIdAppAction(restore,`restoreapp ${shellQuote(app.pkg)}`));
+      actions.appendChild(restore);
+    }
+    row.append(icon,info,actions);
+    frag.appendChild(row);
+  });
+  list.appendChild(frag);
+}
+async function loadAndroidIdApps(force){
+  const key=aidState.system?"system":"user";
+  if(!force&&aidState.loaded===key)return renderAndroidIdApps();
+  const list=document.getElementById("overview-aid-list");
+  if(list&&!aidState.apps.length){list.innerHTML='<div class="overview-aid-empty">Loading apps…</div>'}
+  try{
+    const out=await runShell(`sh ${shellQuote(ANDROID_ID_SCRIPT)} apps ${aidState.system?"system":""} 2>&1`,60000);
+    const err=out.split("\n").find(l=>l.startsWith("ERROR|"));
+    if(err)throw new Error(err.slice(6));
+    aidState.apps=out.split("\n").map(l=>l.split("|")).filter(p=>p.length>=4&&p[0]).map(([pkg,uid,id,changed])=>({pkg,uid,id,changed:changed==="1"}));
+    aidState.loaded=key;
+    androidIdLabels(aidState.apps.map(a=>a.pkg));
+    aidState.apps.sort((a,b)=>(aidState.labels.get(a.pkg)||a.pkg).localeCompare(aidState.labels.get(b.pkg)||b.pkg));
+    renderAndroidIdApps();
+  }catch(error){
+    if(list){list.textContent="";const empty=document.createElement("div");empty.className="overview-aid-empty";empty.textContent="Could not load apps";list.appendChild(empty)}
+    console.warn("Could not load apps",error);
+  }
+}
+async function androidIdAppAction(button,args){
+  if(aidState.busy)return;
+  aidState.busy=true;
+  document.querySelectorAll("#overview-aid-list button").forEach(b=>{b.disabled=true});
+  try{
+    const ok=await androidIdAction(button,args,"Saved. Apply now or reboot to use it");
+    if(ok)await loadAndroidIdApps(true);
+  }finally{
+    aidState.busy=false;
+    document.querySelectorAll("#overview-aid-list button").forEach(b=>{b.disabled=false});
+  }
+}
+function initAndroidId(e){
+  e.aidRandom?.addEventListener("click",()=>{if(e.aidInput)e.aidInput.value=randomAndroidId()});
+  e.aidApply?.addEventListener("click",async()=>{
+    const value=(e.aidInput?.value||"").trim().toLowerCase();
+    if(!/^[0-9a-f]{16}$/.test(value))return popup("Android ID must be 16 hexadecimal characters","error");
+    if(/^0+$/.test(value))return popup("Android ID cannot be all zeros","error");
+    if(await androidIdAction(e.aidApply,`set ${shellQuote(value)}`,"Saved. Apply now or reboot to use it")){
+      if(e.aidInput)e.aidInput.value="";
+      if(!e.aidApps?.classList.contains("hidden"))loadAndroidIdApps(true);
+    }
+  });
+  e.aidRestore?.addEventListener("click",async()=>{
+    if(await androidIdAction(e.aidRestore,"restore","Original Android IDs will be restored. Apply now or reboot")&&!e.aidApps?.classList.contains("hidden"))loadAndroidIdApps(true);
+  });
+  e.aidAppsRow?.addEventListener("click",()=>{
+    const open=!isSectionOpen(e.aidApps);
+    setSectionOpen(e.aidApps,open);
+    e.aidAppsRow.setAttribute("aria-expanded",String(open));
+    if(open)loadAndroidIdApps(false);
+  });
+  document.getElementById("overview-aid-search")?.addEventListener("input",renderAndroidIdApps);
+  document.getElementById("overview-aid-system")?.addEventListener("change",event=>{aidState.system=event.target.checked;aidState.apps=[];loadAndroidIdApps(true)});
+  const modal=document.getElementById("overview-aid-confirm");
+  const close=()=>{modal?.classList.remove("open");modal?.setAttribute("aria-hidden","true")};
+  e.aidNow?.addEventListener("click",()=>{modal?.classList.add("open");modal?.setAttribute("aria-hidden","false")});
+  document.getElementById("overview-aid-confirm-cancel")?.addEventListener("click",close);
+  modal?.addEventListener("click",event=>{if(event.target===modal)close()});
+  document.getElementById("overview-aid-confirm-action")?.addEventListener("click",async()=>{
+    close();
+    if(await androidIdAction(e.aidNow,"applynow","Restarting Android…"))e.aidNow.disabled=true;
+  });
+}
+const SCOPE_MODULES={sim:{name:"TEE Simulator",path:"/data/adb/modules/teesim",reset:"teesim"},omk:{name:"Oh My KeyMint",path:"/data/adb/modules/oh_my_keymint",reset:"omk"}};
+const SCOPE_ITEMS=["target","key","pixel"];
+const scopeState={status:{},pending:null,seq:0};
+function scopeFlag(id){return shellQuote(`${BOXBRAIN}/${id}`)}
+function scopeStatusCmd(group){
+  const p=SCOPE_MODULES[group].path;
+  return `if [ ! -d ${shellQuote(p)} ]; then echo MISSING; elif [ -f ${shellQuote(p+"/disable")} ]; then echo DISABLED; else echo ACTIVE; fi`;
+}
+async function syncScope(){
+  const seq=++scopeState.seq;
+  const cmd=Object.keys(SCOPE_MODULES).map(g=>{
+    const flags=SCOPE_ITEMS.map(i=>scopeFlag(`${g}-${i}`));
+    return `s=$(${scopeStatusCmd(g)}); [ "$s" = MISSING ] && rm -f ${flags.join(" ")}; echo "${g}=$s"; ${SCOPE_ITEMS.map(i=>`[ -f ${scopeFlag(`${g}-${i}`)} ] && echo "${g}-${i}=1" || echo "${g}-${i}=0"`).join("; ")}`;
+  }).join("; ");
+  try{
+    const v={};
+    (await runShell(cmd)).split("\n").forEach(line=>{const i=line.indexOf("=");if(i>0)v[line.slice(0,i)]=line.slice(i+1).trim()});
+    if(seq!==scopeState.seq)return;
+    Object.keys(SCOPE_MODULES).forEach(g=>{
+      const status=v[g]||"MISSING",installed=status!=="MISSING";
+      scopeState.status[g]=status;
+      const group=document.querySelector(`[data-scope-group="${g}"]`);
+      group?.classList.toggle("is-missing",!installed);
+      const label=document.getElementById(`overview-scope-${g}-state`);
+      if(label)label.textContent=status==="ACTIVE"?"Installed · Active":status==="DISABLED"?"Installed · Disabled":"Not installed";
+      document.querySelector(`[data-scope-reset="${g}"]`)?.classList.toggle("hidden",!installed);
+      SCOPE_ITEMS.forEach(i=>{
+        const input=document.querySelector(`input[data-scope="${g}-${i}"]`);
+        if(!input||input.dataset.busy)return;
+        input.checked=installed&&v[`${g}-${i}`]==="1";
+        input.disabled=!installed;
+      });
+    });
+  }catch(error){
+    console.warn("Could not read scope settings",error);
+  }
+}
+function hideScopeConfirm(){
+  scopeState.pending=null;
+  document.getElementById("overview-scope-confirm")?.classList.add("hidden");
+}
+async function applyScope(input,on){
+  const file=scopeFlag(input.dataset.scope);
+  input.disabled=true;input.dataset.busy="1";
+  try{
+    await runShell(on?`mkdir -p ${shellQuote(BOXBRAIN)} && touch ${file} && test -f ${file}`:`rm -f ${file} && test ! -e ${file}`);
+    popup(on?"Setting enabled":"Setting disabled","success");
+  }catch(error){
+    popup("Could not update setting","error");
+  }finally{
+    delete input.dataset.busy;input.disabled=false;
+    await syncScope();
+  }
+}
+async function onScopeChange(input){
+  const on=input.checked,group=input.dataset.scope.split("-")[0];
+  hideScopeConfirm();
+  let status;
+  try{status=(await runShell(scopeStatusCmd(group))).trim()}catch{status=""}
+  if(status!=="ACTIVE"&&status!=="DISABLED"){
+    popup(status==="MISSING"?"This module is not installed":"Could not verify module status",status==="MISSING"?"warn":"error");
+    return syncScope();
+  }
+  if(!on&&status==="ACTIVE"){
+    input.checked=true;
+    scopeState.pending=input;
+    const box=document.getElementById("overview-scope-confirm");
+    const groupEl=document.querySelector(`[data-scope-group="${group}"]`);
+    if(box&&groupEl){groupEl.after(box);box.classList.remove("hidden")}
+    return;
+  }
+  await applyScope(input,on);
+}
+async function resetScopeConfig(button){
+  const type=SCOPE_MODULES[button.dataset.scopeReset].reset;
+  const T="/data/adb/modules/integrity-box/toolkit";
+  const stop="am force-stop com.google.android.gms.unstable; am force-stop com.google.android.gms; am force-stop com.android.vending";
+  const cmds={
+    teesim:`test -f ${T}/config.json && mkdir -p /data/adb/teesim && cp -f ${T}/config.json /data/adb/teesim/config.json && { ${stop}; }`,
+    omk:`test -f ${T}/config.toml && test -f ${T}/injector.toml && mkdir -p /data/misc/keystore/omk && cp -f ${T}/config.toml /data/misc/keystore/omk/config.toml && cp -f ${T}/injector.toml /data/misc/keystore/omk/injector.toml && { ${stop}; }`
+  };
+  button.disabled=true;
+  try{
+    await runShell(cmds[type],30000);
+    popup(type==="teesim"?"TEE Simulator configuration reset":"OMK configuration reset","success");
+  }catch(error){
+    popup("Configuration reset failed","error");
+  }finally{
+    button.disabled=false;
+  }
+}
+function initScope(){
+  document.querySelectorAll("input[data-scope]").forEach(input=>input.addEventListener("change",()=>onScopeChange(input)));
+  document.querySelectorAll("[data-scope-reset]").forEach(button=>button.addEventListener("click",()=>resetScopeConfig(button)));
+  document.getElementById("overview-scope-keep")?.addEventListener("click",()=>{hideScopeConfirm();syncScope()});
+  document.getElementById("overview-scope-disable")?.addEventListener("click",()=>{
+    const input=scopeState.pending;
+    hideScopeConfirm();
+    if(input)applyScope(input,false);
+  });
+}
+async function systemSettingsAction(control,apply,success,failure){
+  if(control){control.disabled=true;control.dataset.busy="1"}
+  try{
+    const result=await apply();
+    const message=result&&typeof result==="object"&&result.message?result.message:success;
+    if(message)popup(message,"success");
+  }catch(error){
+    popup(error&&error.adblock?error.message:failure+": "+error.message,"error");
+  }finally{
+    if(control){delete control.dataset.busy;control.disabled=false}
+    await syncSystemSettings();
+  }
+}
+const ADBLOCK_ERRORS={conflict:"Another hosts module is active. Disable it to use ad blocking",download:"Could not download the block list. Check your internet connection",write:"Could not write the hosts file",invalid:"The downloaded block list is not valid"};
+function showAdblockProgress(text){
+  const e=systemSettingsEls();
+  if(!e.abStatus||!text)return;
+  e.abStatus.classList.remove("hidden");
+  e.abStatus.dataset.state="busy";
+  if(e.abStatusText)e.abStatusText.textContent=text;
+  e.abCountRow?.classList.add("hidden");
+  e.abNote?.classList.add("hidden");
+  if(e.abConflict)e.abConflict.textContent="";
+}
+async function runAdblock(command,label){
+  let out="",timer=null;
+  const progressFile=shellQuote(`${BOXBRAIN}/.adblock_progress`);
+  if(["enable","update","refresh","regenerate"].includes(command)){
+    showAdblockProgress(label||(command==="regenerate"?"Building hosts file...":"Starting..."));
+    let busy=false;
+    timer=setInterval(async()=>{
+      if(busy)return;
+      busy=true;
+      try{const text=(await runShell(`cat ${progressFile} 2>/dev/null; true`,5000)).trim();if(text)showAdblockProgress(text)}catch{}
+      busy=false;
+    },1500);
+  }
+  try{out=await runShell(`sh ${shellQuote(ADBLOCK_SCRIPT)} ${command} 2>&1`,660000)}catch(error){out=String(error&&error.message||"")}
+  finally{if(timer)clearInterval(timer)}
+  const line=out.split("\n").reverse().find(l=>l.startsWith("RESULT|"))||"";
+  const [,state,arg]=line.split("|");
+  if(state==="active")return {message:"Ad blocking is active"};
+  if(state==="reboot")return {message:"Hosts file generated. Reboot to activate ad blocking"};
+  if(state==="disabled")return {message:arg==="reboot"?"Ad blocking disabled. Reboot to stop blocking":"Ad blocking disabled"};
+  const error=new Error(ADBLOCK_ERRORS[state]||"Could not update ad blocking");
+  error.adblock=true;
+  throw error;
+}
+function parseExclusionBackup(text){
+  const valid=/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+  let hosts=[];
+  const body=String(text||"").replace(/^\uFEFF/,"").trim();
+  let json=null;
+  if(body.startsWith("{")||body.startsWith("[")){try{json=JSON.parse(body)}catch{throw new Error("This file is not valid JSON")}}
+  if(json&&!Array.isArray(json)){
+    if(!Array.isArray(json.allowed))throw new Error("This is not an AdAway backup");
+    hosts=json.allowed.filter(item=>item&&item.enabled!==false).map(item=>item.host);
+  }else if(Array.isArray(json)){
+    hosts=json.map(item=>typeof item==="string"?item:item&&item.host);
+  }else{
+    hosts=body.split(/\r?\n/).map(line=>line.replace(/#.*/,"").trim().split(/\s+/).pop());
+  }
+  const domains=new Set();
+  let skipped=0;
+  hosts.forEach(raw=>{
+    const host=String(raw||"").trim().toLowerCase();
+    if(!host)return;
+    if(valid.test(host))domains.add(host);else skipped++;
+  });
+  return {domains:[...domains],skipped};
+}
+function initSystemSettings(){
+  const e=systemSettingsEls();
+  const B=shellQuote(BOXBRAIN);
+  const listFlags=Object.keys(ADBLOCK_LISTS).map(id=>shellQuote(`${BOXBRAIN}/adblock_${id}`)).join(" ");
+  e.rkp?.addEventListener("change",()=>{
+    const on=e.rkp.checked;
+    systemSettingsAction(e.rkp,()=>runShell(on?`mkdir -p ${B} && touch ${shellQuote(BOXBRAIN+"/rkp")}`:`rm -f ${shellQuote(BOXBRAIN+"/rkp")}`),on?"Tricky Store RKP mode enabled":"Tricky Store RKP mode disabled","Could not update Tricky Store RKP mode");
+  });
+  e.autopilot?.addEventListener("change",()=>{
+    const on=e.autopilot.checked,flag=shellQuote(BOXBRAIN+"/autopilot"),scripts=`${MODDIR}`;
+    systemSettingsAction(e.autopilot,()=>runShell(on?`mkdir -p ${B} && touch ${flag} && sh ${shellQuote(scripts+"/autopilot.sh")}`:`rm -f ${flag} && { sh ${shellQuote(scripts+"/PID.sh")} || true; }`,60000),on?"AutoPilot enabled":"AutoPilot disabled","Could not update AutoPilot");
+  });
+  e.bootloop?.addEventListener("change",()=>{
+    const on=e.bootloop.checked,flag=shellQuote(BOXBRAIN+"/bootloop_saver");
+    systemSettingsAction(e.bootloop,()=>runShell(on?`mkdir -p ${B} && touch ${flag} && [ -f ${flag} ]`:`rm -f ${flag} && [ ! -e ${flag} ]`),on?"Bootloop Saver enabled":"Bootloop Saver disabled","Could not update Bootloop Saver");
+  });
+  e.adblock?.addEventListener("change",()=>{
+    const on=e.adblock.checked;
+    if(on)popup(`Downloading ${ADBLOCK_LISTS[systemSettings.state?.list]||ADBLOCK_LISTS.adaway} hosts...`,"info");
+    systemSettingsAction(e.adblock,()=>runAdblock(on?"enable":"disable",on?`Downloading ${ADBLOCK_LISTS[systemSettings.state?.list]||ADBLOCK_LISTS.adaway} hosts...`:""),null,"Could not update ad blocking");
+  });
+  e.picker?.addEventListener("click",()=>{
+    const open=!isSectionOpen(e.options);
+    setSectionOpen(e.options,open);
+    e.picker.setAttribute("aria-expanded",String(open));
+  });
+  const exFile=shellQuote(`${BOXBRAIN}/adblock_exclusions`);
+  e.exRow?.addEventListener("click",async()=>{
+    const open=!isSectionOpen(e.exPanel);
+    if(open&&e.exInput){try{e.exInput.value=(await runShell(`cat ${exFile} 2>/dev/null; true`)).trim()}catch{}}
+    setSectionOpen(e.exPanel,open);
+    e.exRow.setAttribute("aria-expanded",String(open));
+  });
+  const exValid=/^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+  const saveExclusions=(control,domains,message)=>systemSettingsAction(control,async()=>{
+    await runShell(domains.length?`mkdir -p ${B} && printf '%s\\n' ${domains.map(shellQuote).join(" ")} > ${exFile}`:`rm -f ${exFile}`);
+    const result=systemSettings.state?.adblock?await runAdblock("regenerate"):null;
+    if(e.exInput)e.exInput.value=domains.join("\n");
+    return result||{message:message||"Exclusions saved"};
+  },null,"Could not save exclusions");
+  e.exSave?.addEventListener("click",()=>{
+    const domains=[...new Set((e.exInput?.value||"").split(/[\s,]+/).map(v=>v.trim().toLowerCase()).filter(Boolean))];
+    if(domains.some(d=>!exValid.test(d)))return popup("Some lines are not valid domains","error");
+    saveExclusions(e.exSave,domains);
+  });
+  e.exImport?.addEventListener("click",()=>e.exFile?.click());
+  e.exFile?.addEventListener("change",async()=>{
+    const file=e.exFile.files&&e.exFile.files[0];
+    e.exFile.value="";
+    if(!file)return;
+    try{
+      if(file.size>2097152)throw new Error("File is too large");
+      const parsed=parseExclusionBackup(await file.text());
+      if(!parsed.domains.length)throw new Error("No allowed domains found in this file");
+      let current="";
+      try{current=await runShell(`cat ${exFile} 2>/dev/null; true`)}catch{}
+      const existing=current.split(/[\s,]+/).map(v=>v.trim().toLowerCase()).filter(Boolean);
+      const merged=[...new Set([...existing,...parsed.domains])];
+      const added=merged.length-existing.length;
+      const note=parsed.skipped?`, ${parsed.skipped} skipped`:"";
+      await saveExclusions(e.exImport,merged,`Imported ${added} exclusions${note}`);
+    }catch(error){
+      popup(error.message||"Could not import exclusions","error");
+    }
+  });
+  e.exExport?.addEventListener("click",async()=>{
+    e.exExport.disabled=true;
+    try{
+      const raw=await runShell(`cat ${exFile} 2>/dev/null; true`);
+      const domains=[...new Set(raw.split(/[\s,]+/).map(v=>v.trim().toLowerCase()).filter(Boolean))];
+      if(!domains.length)throw new Error("There are no exclusions to export");
+      const data={sources:[],blocked:[],allowed:domains.map(host=>({host,enabled:true})),redirected:[]};
+      const path="/sdcard/IntegrityBox_adblock_exclusions.json";
+      await runShell(`p=${shellQuote(path)}; printf '%s' ${shellQuote(JSON.stringify(data,null,4)+"\n")} > "$p.tmp" && mv -f "$p.tmp" "$p" && [ -s "$p" ]`);
+      popup("Exported to "+path,"success");
+    }catch(error){
+      popup(error.message||"Could not export exclusions","error");
+    }finally{
+      e.exExport.disabled=false;
+    }
+  });
+  e.radios.forEach(radio=>radio.addEventListener("change",()=>{
+    if(!radio.checked)return;
+    const id=radio.value;
+    if(e.current)e.current.textContent=ADBLOCK_LISTS[id];
+    e.options.classList.add("hidden");
+    e.picker.setAttribute("aria-expanded","false");
+    systemSettingsAction(null,async()=>{
+      await runShell(`mkdir -p ${B} && rm -f ${listFlags} ${shellQuote(BOXBRAIN+"/adblock_hosts")} && touch ${shellQuote(`${BOXBRAIN}/adblock_${id}`)}`);
+      if(!systemSettings.state?.adblock)return {message:"Block list changed"};
+      popup(`Downloading ${ADBLOCK_LISTS[id]} hosts...`,"info");
+      return runAdblock("update",`Downloading ${ADBLOCK_LISTS[id]} hosts...`);
+    },null,"Could not update ad blocking");
+  }));
+  e.photos?.addEventListener("change",()=>{
+    const on=e.photos.checked,P=shellQuote(SYSTEM_PROP),val=on?"1":"0";
+    systemSettingsAction(e.photos,()=>runShell(`mkdir -p "$(dirname ${P})" && touch ${P} && if grep -q '^spoofPhotos=' ${P}; then sed -i 's/^spoofPhotos=.*/spoofPhotos=${val}/' ${P}; else printf '\\nspoofPhotos=${val}\\n' >> ${P}; fi`),on?"Google Photos spoof enabled":"Google Photos spoof disabled","Could not update Google Photos spoof");
+  });
+  e.hashApply?.addEventListener("click",()=>{
+    const value=(e.hashInput?.value||"").trim();
+    if(!value)return popup("Empty","error");
+    if(/[^A-Za-z0-9]/.test(value))return popup("Only A-Z and 0-9 allowed","error");
+    if(value.length<12)return popup("Too short","error");
+    if(value.length>4096)return popup("Too long","error");
+    systemSettingsAction(e.hashApply,async()=>{
+      await runShell(`mkdir -p ${B} && printf '%s' ${shellQuote(value)} > ${shellQuote(BOXBRAIN+"/hash.txt")} && sync`);
+      await runShell("sh '/data/adb/service.d/hash.sh'",60000);
+      if(e.hashInput)e.hashInput.value="";
+    },"Boot hash applied","Could not apply boot hash");
+  });
+  e.hashClear?.addEventListener("click",()=>{
+    systemSettingsAction(e.hashClear,()=>runShell(`rm -f ${shellQuote(BOXBRAIN+"/hash.txt")}`),"Boot hash removed","Could not remove boot hash");
+  });
+  initScope();
+  initAndroidId(e);
+  const resync=()=>{if(!document.hidden&&document.getElementById("home-view-overview")?.classList.contains("active"))syncSystemSettings()};
+  document.addEventListener("visibilitychange",resync);
+  window.addEventListener("focus",resync);
+  systemSettings.ready=true;
+  syncSystemSettings();
+}
 function initExtractPage(){
   const page=document.getElementById("home-view-overview"),refresh=document.getElementById("extract-refresh"),info=document.getElementById("extract-info");
   if(!page)return;
   refresh?.addEventListener("click",()=>updateDashboard(true));
+
+  initSystemSettings();
+
+  const patchInput=document.getElementById("overview-patch-date");
+  const patchToday=document.getElementById("overview-patch-today");
+  const patchFormatted=document.getElementById("overview-patch-formatted");
+  const patchSave=document.getElementById("overview-patch-save");
+  const patchPath=`${BOXBRAIN}/patch.txt`;
+  const getLocalDate=()=>{
+    const now=new Date();
+    return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  };
+  const formatPatchDate=value=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return "—";
+    const [year,month,day]=value.split("-").map(Number);
+    const date=new Date(year,month-1,day);
+    return date.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
+  };
+  const updatePatchFormatted=()=>{if(patchFormatted)patchFormatted.textContent=formatPatchDate(patchInput?.value)};
+  const validPatchDate=value=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return false;
+    const [year,month,day]=value.split("-").map(Number);
+    const parsed=new Date(year,month-1,day);
+    return parsed.getFullYear()===year&&parsed.getMonth()===month-1&&parsed.getDate()===day&&value<=getLocalDate();
+  };
+  if(patchInput&&patchToday&&patchSave){
+    const today=getLocalDate();
+    patchToday.textContent=`Today · ${formatPatchDate(today)}`;
+    patchInput.max=today;
+    patchInput.value=today;
+    updatePatchFormatted();
+    patchInput.addEventListener("change",updatePatchFormatted);
+    runShell(`cat ${shellQuote(patchPath)} 2>/dev/null || true`).then(raw=>{
+      const saved=String(raw||"").trim();
+      if(validPatchDate(saved)){patchInput.value=saved;updatePatchFormatted();}
+    }).catch(()=>{});
+    patchSave.addEventListener("click",async()=>{
+      const selected=patchInput.value;
+      const currentToday=getLocalDate();
+      patchInput.max=currentToday;
+      patchToday.textContent=`Today · ${formatPatchDate(currentToday)}`;
+      updatePatchFormatted();
+      if(!validPatchDate(selected)){
+        popup("Choose a valid date that is not in the future","error");
+        patchInput.max=currentToday;
+        return;
+      }
+      patchSave.disabled=true;
+      patchSave.textContent="Saving…";
+      try{
+        await runShell(`mkdir -p ${shellQuote(BOXBRAIN)} /data/adb/tricky_store && printf '%s\\n' '${selected}' > ${shellQuote(patchPath)} && printf '%s\\n' 'all=${selected}' > /data/adb/tricky_store/security_patch.txt`);
+        popup("Security patch date saved","success");
+      }catch(error){
+        popup("Could not save security patch date: "+error.message,"error");
+      }finally{
+        patchSave.disabled=false;
+        patchSave.textContent="Apply";
+      }
+    });
+  }
+
   document.getElementById("overview-copy")?.addEventListener("click",async()=>{
-    const ids=["device","android","build","arch","cpu","kernel","user-apps","root","selinux","buildpatch","vendorpatch","fingerprint","runtime-uptime","store-current","store-code","store-history","gms-current","gms-code","gms-history","webview-package","webview-current","webview-state","LineageProp","selinux","pixel","patch","expiry","target","apps","zygote","zygiskless","blacklist","advanced","rom-spoofing","boot-hash","keybox"];
-    const lines=ids.map(id=>{const el=document.getElementById("overview-"+id)||document.getElementById("status-"+id);return id+": "+(el?.textContent?.trim()||"Unavailable")});
-    lines.push("Installed modules: "+(window.__systemOverviewModules||[]).map(m=>`${m.name} ${m.version} (${m.id})`).join(", "));
-    try{await navigator.clipboard.writeText(lines.join("\n"));popup("System report copied","success")}catch{popup("Unable to copy report","error")}
+    const sections=[
+      {
+        title:"DEVICE INFORMATION",
+        fields:[
+          ["Device","device"],["Android version","android"],["Build","build"],
+          ["Architecture","arch"],["CPU / SoC","cpu"],["Kernel version","kernel"],
+          ["User apps","user-apps"],["Root provider","root"],["SELinux","selinux"],
+          ["System security patch","buildpatch"],["Vendor security patch","vendorpatch"],
+          ["Build fingerprint","fingerprint"],["Runtime uptime","runtime-uptime"]
+        ]
+      },
+      {
+        title:"GOOGLE COMPONENTS",
+        fields:[
+          ["Play Store version","store-current"],["Play Store version code","store-code"],
+          ["Play Store version history","store-history"],["Play Services version","gms-current"],
+          ["Play Services version code","gms-code"],["Play Services version history","gms-history"],
+          ["WebView package","webview-package"],["WebView version","webview-current"],
+          ["WebView state","webview-state"]
+        ]
+      },
+      {
+        title:"INTEGRITY BOX CONFIGURATION",
+        fields:[
+          ["Custom ROM properties","LineageProp"],["SELinux status","selinux"],
+          ["Pixel Canary config","pixel"],["Security patch","patch"],
+          ["Pixel prop config expiry","expiry"],["Apps using keybox","target"],
+          ["Zygote injection","zygote"],["Zygiskless mode","zygiskless"],
+          ["Blacklisted apps","blacklist"],["Advanced spoofing","advanced"],
+          ["ROM spoofing","rom-spoofing"],["Boot hash config","boot-hash"],
+          ["Keybox status","keybox"]
+        ]
+      }
+    ];
+    const clean=value=>String(value??"Unavailable").replace(/[\t\r\n]+/g," ").replace(/\s{2,}/g," ").trim()||"Unavailable";
+    const lines=["SYSTEM OVERVIEW"];
+    for(const section of sections){
+      lines.push("",section.title);
+      for(const [label,id] of section.fields){
+        const el=document.getElementById("overview-"+id)||document.getElementById("status-"+id);
+        lines.push(`${label}: ${clean(el?.textContent)}`);
+      }
+    }
+    lines.push("","INSTALLED MODULES");
+    const modules=window.__systemOverviewModules||[];
+    if(modules.length){
+      modules.forEach(module=>{
+        lines.push(`${clean(module.name)} - Version: ${clean(module.version)} - ID: ${clean(module.id)}`);
+      });
+    }else{
+      lines.push("No installed modules detected");
+    }
+    try{await navigator.clipboard.writeText(lines.join("\n\n"));popup("System report copied","success")}catch{popup("Unable to copy report","error")}
   });
   const clearModal=document.getElementById("overview-clear-confirm");
   const closeClearModal=()=>{
@@ -1507,21 +2254,40 @@ function initTabs(){
   navItems.forEach((item,index)=>item.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();switchTab(index)}));
   const app=document.querySelector(".app");
   if(!app)return;
-  let sx=0,sy=0,st=0;
+  const root=document.documentElement;
+  const blocked=target=>{
+    if(!target?.closest||target.closest("input,select,textarea,label.switch,[contenteditable],.home-subtabs,.log-scroll,.log-file,[role=dialog],[aria-modal=true],.overview-confirm-backdrop,.backup-confirm-overlay,.extract-page,#modal-backdrop,#intro-overlay"))return true;
+    for(let node=target;node&&node!==app;node=node.parentElement){
+      if(node.scrollWidth>node.clientWidth+1){const overflow=getComputedStyle(node).overflowX;if(overflow==="auto"||overflow==="scroll")return true}
+    }
+    return false;
+  };
+  let sx=0,sy=0,st=0,tracking=false,blockClickUntil=0;
+  document.addEventListener("click",e=>{if(Date.now()<blockClickUntil){e.preventDefault();e.stopPropagation()}},true);
   app.addEventListener("touchstart",e=>{
-    if(document.documentElement.classList.contains("minimal-all-actions")||document.documentElement.classList.contains("ui-studio")){sx=sy=st=0;return}
-    if(e.target.closest("button,a,input,select,textarea,.home-subtab,.log-scroll,.log-file"))return;
-    const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();
+    tracking=false;
+    if(e.touches.length!==1||!uiSettings.tabSwipe||root.classList.contains("iframe-open")||blocked(e.target))return;
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();tracking=true;
   },{passive:true});
+  app.addEventListener("touchmove",e=>{if(e.touches.length!==1)tracking=false},{passive:true});
+  app.addEventListener("touchcancel",()=>{tracking=false},{passive:true});
   app.addEventListener("touchend",e=>{
-    if(document.documentElement.classList.contains("minimal-all-actions")||document.documentElement.classList.contains("ui-studio")){sx=sy=st=0;return}
-    if(e.target.closest("button,a,input,select,textarea,.home-subtab,.log-scroll,.log-file"))return;
-    const sw=document.getElementById("toggle-tab-swipe");
-    if(sw&&!sw.checked)return;
+    if(!tracking)return;
+    tracking=false;
     const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-    if(Date.now()-st>350||Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*1.35)return;
-    switchTab(dx<0?currentIndex+1:currentIndex-1);
+    if(Date.now()-st>500||Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*0.6)return;
+    const step=(dx<0?1:-1)*(root.dir==="rtl"?-1:1);
+    const moved=document.getElementById("tab-home")?.classList.contains("active")?swipeHomeSubtab(step):(switchTab(currentIndex+step),true);
+    if(moved)blockClickUntil=Date.now()+400;
   },{passive:true});
+}
+function swipeHomeSubtab(step){
+  const tabs=Array.from(document.querySelectorAll(".home-subtab")).filter(b=>b.dataset.subtab!=="support"&&!b.hidden&&!b.classList.contains("hidden"));
+  const index=tabs.findIndex(b=>b.classList.contains("active"));
+  const next=index<0?null:tabs[index+step];
+  if(!next)return false;
+  activateHomeSubtab(next.dataset.subtab,true);
+  return true;
 }
 function initModal(){modalClose?.addEventListener("click",()=>modalBackdrop.classList.add("hidden"));modalBackdrop?.addEventListener("click",e=>{if(e.target===modalBackdrop)modalBackdrop.classList.add("hidden")})}
 function hideIntro(){
@@ -1577,171 +2343,168 @@ async function initUICache(){
     try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch{}
   }
 }
-const BOX_BACKUP_FORMAT="box-brain-backup";
-function backupDecodeName(value){return decodeURIComponent(escape(atob(value)))}
-async function backupDownload(data){
- const date=new Date().toISOString().slice(0,10),name=`box-brain-backup-${date}.json`,dir="/sdcard/Download",path=`${dir}/${name}`,temp=`${dir}/.${name}.transfer.tmp`,json=JSON.stringify(data,null,2),encoded=btoa(unescape(encodeURIComponent(json)));
- const writeChunk=async(chunk)=>runShell(`cat >> ${shellQuote(temp)} << 'IB_TRANSFER_CHUNK'\n${chunk}\nIB_TRANSFER_CHUNK`);
- await runShell(`mkdir -p ${shellQuote(dir)} && : > ${shellQuote(temp)}`);
- try{
-  for(let i=0;i<encoded.length;i+=65536)await writeChunk(encoded.slice(i,i+65536));
-  await runShell(`base64 -d ${shellQuote(temp)} > ${shellQuote(path)} && test -s ${shellQuote(path)} && rm -f ${shellQuote(temp)}`);
- }catch(e){try{await runShell(`rm -f ${shellQuote(temp)} ${shellQuote(path)}`)}catch{}throw new Error(`Could not save backup to ${path}. ${e.message}`)}
- return path;
-}
-async function backupReadFileBase64(path){
- const sizeRaw=await runShell(`wc -c < ${shellQuote(path)}`),size=parseInt(String(sizeRaw).trim(),10);
- if(!Number.isFinite(size)||size<0)throw new Error(`Unable to determine file size: ${path}`);
- if(size===0)return "";
- const encoded=String(await runShell(`base64 < ${shellQuote(path)} | tr -d '\\n'`)).replace(/[\r\n]/g,"");
- if(encoded.length!==Math.ceil(size/3)*4)throw new Error(`Incomplete Base64 read: ${path}`);
- return encoded;
-}
+const BOX_BACKUP_FORMAT="integrity-box-config-tar-gz";
+const BOX_BACKUP_ARCHIVE="/sdcard/Download/integrity-box-config-backup.tar.gz";
+const BOX_BACKUP_MANIFEST="data/adb/Box-Brain/.ib-backup-manifest";
+function backupB64(value){return btoa(unescape(encodeURIComponent(String(value??""))))}
+function backupUnb64(value){try{return decodeURIComponent(escape(atob(value||"")))}catch{return ""}}
 async function createBoxBrainBackup(){
- const check=`set -e; [ -d ${shellQuote(BOXBRAIN)} ] || echo __IB_ERR_BOX__; [ -r ${shellQuote(UI_SETTINGS_FILE)} ] || echo __IB_ERR_SETTINGS__; [ -d ${shellQuote(`${BOXBRAIN}/PIF`)} ] || echo __IB_ERR_PIF__; find ${shellQuote(BOXBRAIN)} -maxdepth 1 -type f -print; find ${shellQuote(`${BOXBRAIN}/PIF`)} -maxdepth 1 -type f -print`;
- const listing=await runShell(check);
- if(listing.includes("__IB_ERR_"))throw new Error(listing.includes("__IB_ERR_SETTINGS__")?"UI settings file is missing or unreadable.":listing.includes("__IB_ERR_PIF__")?"PIF directory is missing or unreadable.":"Box-Brain directory is missing or inaccessible.");
- const paths=listing.split(/\r?\n/).map(x=>x.trim()).filter(x=>x.startsWith(BOXBRAIN));
- const backup={format:BOX_BACKUP_FORMAT,version:1,createdAt:new Date().toISOString(),settings:null,files:{},pif:{}};
- for(const path of [UI_SETTINGS_FILE,...paths]){
-  if(path===UI_SETTINGS_FILE){backup.settings={type:"base64",encoding:"base64",content:await backupReadFileBase64(path)};continue;}
-  const name=path.slice(path.lastIndexOf("/")+1);
-  if(!/^[A-Za-z0-9._-]+$/.test(name)||name==="."||name===".."||(name==="integrity_box_ui_settings"&&path===BOXBRAIN))continue;
-  const content=await backupReadFileBase64(path),entry=content?{type:"base64",encoding:"base64",content}:{type:"empty"};
-  if(path.startsWith(`${BOXBRAIN}/PIF/`))backup.pif[name]=entry;else backup.files[name]=entry;
+ const archive=BOX_BACKUP_ARCHIVE,manifest=`${BOXBRAIN}/.ib-backup-manifest`,list=`/data/local/tmp/ib-backup-files-${Date.now()}`;
+ const exactPaths=["/data/adb/modules/integrity-box/integrity.box.prop","/data/adb/tricky_store/security_patch.txt","/data/adb/tricky_store/device-name.txt","/data/adb/teesim/device-name.txt","/data/adb/teesim/config.json","/data/adb/teesim/attestation_status.json"];
+ const exactLoop=exactPaths.map(p=>`p=${shellQuote(p)}; [ ! -f "$p" ] || printf '%s\\n' "${'${p#/}'}" >> ${shellQuote(list)}`).join("\n");
+ const cmd=`set -e
+mkdir -p /data/local/tmp /sdcard/Download
+rm -f ${shellQuote(archive)} ${shellQuote(manifest)} ${shellQuote(list)}
+: > ${shellQuote(list)}
+if [ -d ${shellQuote(`${BOXBRAIN}/PIF`)} ]; then find ${shellQuote(`${BOXBRAIN}/PIF`)} -type f -print 2>/dev/null | sed 's#^/##' >> ${shellQuote(list)}; fi
+if [ -d ${shellQuote(BOXBRAIN)} ]; then find ${shellQuote(BOXBRAIN)} -maxdepth 1 -type f -print 2>/dev/null | sed 's#^/##' >> ${shellQuote(list)}; fi
+${exactLoop}
+sort -u ${shellQuote(list)} -o ${shellQuote(list)}
+[ -s ${shellQuote(list)} ] || { echo 'NO_BACKUP_FILES'; exit 1; }
+: > ${shellQuote(manifest)}
+while IFS= read -r rel; do
+ f=/$rel
+ [ -f "$f" ] || continue
+ m=$(stat -c '%a' "$f" 2>/dev/null || echo 644)
+ printf 'F\\t%s\\t%s\\n' "$m" "$rel" >> ${shellQuote(manifest)}
+done < ${shellQuote(list)}
+for f in /data/adb/modules/*/module.prop; do
+ [ -f "$f" ] || continue
+ awk -F= '\''{k=$1; sub(/^[ \\t]+|[ \\t]+$/, "", k); v=substr($0,index($0,"=")+1); if(k=="id"||k=="name"||k=="version"||k=="versionCode"||k=="author"||k=="description") a[k]=v} END {printf "M\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n", a["id"],a["name"],a["version"],a["versionCode"],a["author"],a["description"]}'\'' "$f" | while IFS="$(printf '\\t')" read -r tag id name ver code author desc extra; do
+  printf 'M\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$(printf '%s' "$id"|base64|tr -d '\\n')" "$(printf '%s' "$name"|base64|tr -d '\\n')" "$(printf '%s' "$ver"|base64|tr -d '\\n')" "$(printf '%s' "$code"|base64|tr -d '\\n')" "$(printf '%s' "$author"|base64|tr -d '\\n')" "$(printf '%s' "$desc"|base64|tr -d '\\n')" >> ${shellQuote(manifest)}
+ done
+done
+printf 'V\\t1\\n' >> ${shellQuote(manifest)}
+printf '%s\\n' ${shellQuote(BOX_BACKUP_MANIFEST)} >> ${shellQuote(list)}
+/system/bin/tar -czf ${shellQuote(archive)} -C / -T ${shellQuote(list)}
+rm -f ${shellQuote(manifest)} ${shellQuote(list)}
+test -s ${shellQuote(archive)}
+echo 'BACKUP_OK'`;
+ const output=await runShell(cmd,120000);
+ if(!output.includes("BACKUP_OK"))throw new Error(output.includes("NO_BACKUP_FILES")?"No eligible configuration files were found.":output||"Backup creation failed.");
+ popup(`Configuration backup saved: ${archive}`,"success");
+}
+async function uploadBackupArchive(file){
+ const archive=`/sdcard/Download/.ib-import-${Date.now()}.tar.gz`,bytes=new Uint8Array(await file.arrayBuffer());
+ if(bytes.length>100*1024*1024)throw new Error("Backup archive exceeds the 100 MB import limit.");
+ const chunkSize=32768;
+ await runShell(`mkdir -p /sdcard/Download && : > ${shellQuote(archive)}`);
+ try{
+  for(let i=0;i<bytes.length;i+=3*chunkSize){let bin="";for(const b of bytes.subarray(i,i+3*chunkSize))bin+=String.fromCharCode(b);const chunk=btoa(bin);await runShell(`printf '%s' ${shellQuote(chunk)} | base64 -d >> ${shellQuote(archive)}`)}
+  await runShell(`/system/bin/tar -tzf ${shellQuote(archive)} >/dev/null`);
+ }catch(e){try{await runShell(`rm -f ${shellQuote(archive)}`)}catch{}throw new Error("Could not transfer or validate the TAR.GZ archive: "+e.message)}
+ return archive;
+}
+async function inspectInstalledModules(){
+ const raw=await runShell(`for f in /data/adb/modules/*/module.prop; do [ -f "$f" ] || continue; awk -F= '\''{k=$1; sub(/^[ \\t]+|[ \\t]+$/, "", k); v=substr($0,index($0,"=")+1); if(k=="id"||k=="name"||k=="version"||k=="versionCode"||k=="author"||k=="description") a[k]=v} END {printf "%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n",a["id"],a["name"],a["version"],a["versionCode"],a["author"],a["description"]}'\'' "$f"; done`);
+ return raw.split(/\r?\n/).filter(Boolean).map(line=>{const [id,name,version,versionCode,author,description]=line.split("\t");return{id,name,version,versionCode,author,description}});
+}
+async function parseArchiveManifest(archive){
+ const raw=await runShell(`/system/bin/tar -xOzf ${shellQuote(archive)} ${shellQuote(BOX_BACKUP_MANIFEST)}`);
+ if(!raw.trim())throw new Error("This archive does not contain a valid Integrity Box backup manifest.");
+ const files=[],modules=[];let version=false;
+ for(const line of raw.split(/\r?\n/)){
+  if(!line)continue;const p=line.split("\t");
+  if(p[0]==="V"&&p[1]==="1"){version=true;continue}
+  if(p[0]==="F"&&p.length===3){const mode=p[1],path=p[2];if(!/^0?[0-7]{3,4}$/.test(mode)||!path||path.startsWith("/")||path.split("/").includes("..")||!/^data\/adb\//.test(path))throw new Error("The backup manifest contains an unsafe file entry.");files.push({path,mode});continue}
+  if(p[0]==="M"&&p.length===7){modules.push({id:backupUnb64(p[1]),name:backupUnb64(p[2]),version:backupUnb64(p[3]),versionCode:backupUnb64(p[4]),author:backupUnb64(p[5]),description:backupUnb64(p[6])});}
  }
- if(!backup.settings)throw new Error("Could not read UI settings.");
- JSON.parse(decodeURIComponent(escape(atob(backup.settings.content))));
- const savedPath=await backupDownload(backup);popup(`Backup saved to ${savedPath}`,"success");
+ if(!version||!files.length)throw new Error("The archive manifest is incomplete or unsupported.");
+ const names=(await runShell(`/system/bin/tar -tzf ${shellQuote(archive)}`)).split(/\r?\n/).filter(Boolean),expected=new Set([BOX_BACKUP_MANIFEST,...files.map(f=>f.path)]);
+ const allowedExact=new Set(["data/adb/modules/integrity-box/integrity.box.prop","data/adb/tricky_store/security_patch.txt","data/adb/tricky_store/device-name.txt","data/adb/teesim/device-name.txt","data/adb/teesim/config.json","data/adb/teesim/attestation_status.json"]);
+ for(const name of names){const clean=name.replace(/^\.\//,"").replace(/\/$/,"");if(clean.startsWith("/")||clean.split("/").includes("..")||!expected.has(clean))throw new Error(`Unexpected or unsafe archive entry: ${name}`)}
+ for(const f of files){const direct=f.path.startsWith("data/adb/Box-Brain/")&&!f.path.slice("data/adb/Box-Brain/".length).includes("/");const pif=f.path.startsWith("data/adb/Box-Brain/PIF/");if(!allowedExact.has(f.path)&&!direct&&!pif)throw new Error(`File is outside the permitted backup scope: ${f.path}`);if(!names.some(n=>n.replace(/^\.\//,"").replace(/\/$/,"")===f.path))throw new Error(`Manifest entry is missing from archive: ${f.path}`)}
+ if(!names.some(n=>n.replace(/^\.\//,"").replace(/\/$/,"")===BOX_BACKUP_MANIFEST))throw new Error("Archive manifest file is missing.");
+ return{files,modules};
 }
-function validateBoxBackup(data){
- if(!data||typeof data!=="object"||Array.isArray(data)||data.format!==BOX_BACKUP_FORMAT||data.version!==1)throw new Error("Unsupported backup format or version.");
- const validEntry=e=>{if(!e||typeof e!=="object"||Array.isArray(e))return false;if(e.type==="empty")return e.content===undefined;if(e.type==="base64")return e.encoding==="base64"&&typeof e.content==="string"&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(e.content);if(e.type==="text")return typeof e.content==="string";return false};
- if(!validEntry(data.settings)||data.settings.type==="empty")throw new Error("The backup has missing or invalid UI settings.");try{JSON.parse(data.settings.type==="text"?data.settings.content:decodeURIComponent(escape(atob(data.settings.content))))}catch{throw new Error("The backup contains invalid UI settings JSON.")}
- for(const key of ["files","pif"]){if(!data[key]||typeof data[key]!=="object"||Array.isArray(data[key]))throw new Error(`The backup has an invalid ${key} section.`);for(const [name,e] of Object.entries(data[key])){if(!/^[A-Za-z0-9._-]+$/.test(name)||name==="."||name===".."||(name==="integrity_box_ui_settings"&&key==="files"))throw new Error(`Invalid filename in backup: ${name}`);if(!validEntry(e))throw new Error(`Invalid file entry: ${name}`)}}return true;
-}
-function entryBytes(entry){if(entry.type==="empty")return "";if(entry.type==="base64")return entry.content;return btoa(unescape(encodeURIComponent(entry.content)))}
-const BACKUP_SETTING_LABELS={fullscreen:"Fullscreen mode",backgroundMusic:"Background music",edgeSwipe:"Edge swipe navigation",edgeTap:"Edge tap to back",backButton:"Floating back button",tabSwipe:"Tab swipe navigation",gestureRight:"Right-edge gesture",openingToasts:"Opening notifications",skipIntro:"Skip intro",uiLayout:"UI layout",uiCache:"UI asset caching"};
-const BACKUP_FLAG_LABELS={
- "spoof-los-boot":"Hide Lineage",
- "nuke-los-boot":"Nuke Lineage",
- "spoof-custom-rom-boot":"Hide Custom ROM",
- "NoLineageProp":"Spoof Lineage Props",
- nodebug:"Debug Fingerprint",
- build:"Debug Build",
- tag:"Build Tag",
- encrypt:"Spoof Encryption",
- "spoof-selinux-boot":"Spoof SELinux",
- "nuke-sus-boot":"Hide SUS Files",
- twrp:"Hide Recovery",
- skip:"Skip Patch Spoofing",
- zygisk:"Zygiskless Mode",
- "force-reset":"Aggressive Mode",
- hidehook:"Hide Hook Detection",
- disablegms:"Pause built-in GMS spoofing",
- disablevending:"Pause built-in Play Store spoofing",
- safemode:"Safe Mode"
-};
+function validateBoxBackup(data){if(!data||!Array.isArray(data.files)||!Array.isArray(data.modules))throw new Error("Invalid configuration backup data.");return true;}
 let pendingBackupRestore=null;
 function backupEscapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function decodeBackupEntryText(entry){
- if(!entry||entry.type==="empty")return "";
- if(entry.type==="text")return entry.content;
- if(entry.type==="base64")return decodeURIComponent(escape(atob(entry.content)));
- return "";
-}
-function backupPreviewItems(container,items,emptyText){
+function backupPreviewItems(container,items,emptyText){container.innerHTML="";if(!items.length){container.innerHTML=`<div class="backup-preview-empty">${backupEscapeHtml(emptyText)}</div>`;return}for(const item of items){const row=document.createElement("div");row.className="backup-preview-item";row.innerHTML=`<span class="mark">•</span><span>${backupEscapeHtml(item)}</span>`;container.appendChild(row)}}
+function renderBackupModuleInventory(container,backupModules,installedModules){
  container.innerHTML="";
- if(!items.length){container.innerHTML=`<div class="backup-preview-empty">${backupEscapeHtml(emptyText)}</div>`;return}
- for(const item of items){
-  const row=document.createElement("div");row.className="backup-preview-item";
-  row.innerHTML=`<span class="mark">✓</span><span>${backupEscapeHtml(item)}</span>`;
-  container.appendChild(row);
+ const installed=new Map(installedModules.filter(m=>m.id).map(m=>[m.id,m]));
+ const backupIds=new Set(backupModules.filter(m=>m.id).map(m=>m.id));
+ const groups={missing:[],different:[],installed:[],extra:[]};
+ for(const item of backupModules){
+  const device=installed.get(item.id);
+  if(!device){groups.missing.push({status:"Missing on device",kind:"missing",backup:item,device:null});continue;}
+  const changed=String(device.version||"")!==String(item.version||"")||String(device.versionCode||"")!==String(item.versionCode||"");
+  groups[changed?"different":"installed"].push({status:changed?"Version difference":"Installed",kind:changed?"different":"installed",backup:item,device});
  }
+ for(const item of installedModules)if(item.id&&!backupIds.has(item.id))groups.extra.push({status:"Not in backup",kind:"extra",backup:null,device:item});
+ const sections=[
+  ["missing","MISSING ON DEVICE"],
+  ["different","VERSION DIFFERENCES"],
+  ["installed","MATCHING MODULES"],
+  ["extra","INSTALLED · NOT IN BACKUP"]
+ ];
+ const total=Object.values(groups).reduce((n,a)=>n+a.length,0);
+ const summary=document.createElement("div");summary.className="backup-module-summary";
+ summary.innerHTML=`<span><strong>${total}</strong> modules compared</span><span>${groups.missing.length} missing</span><span>${groups.different.length} version differences</span><span>${groups.installed.length} matching</span><span>${groups.extra.length} not in backup</span>`;
+ container.appendChild(summary);
+ for(const [key,title] of sections){
+  const entries=groups[key];if(!entries.length)continue;
+  const section=document.createElement("section");section.className="backup-module-group";
+  const heading=document.createElement("div");heading.className="backup-module-group-title";heading.innerHTML=`<span>${title}</span><span>${entries.length}</span>`;section.appendChild(heading);
+  for(const entry of entries){
+   const item=entry.backup||entry.device,device=entry.device,backup=entry.backup;
+   const card=document.createElement("article");card.className=`backup-module-card is-${entry.kind}`;
+   const name=backupEscapeHtml(item.name||item.id||"Unknown module"),id=backupEscapeHtml(item.id||"Unknown ID");
+   const badge=backupEscapeHtml(entry.status);
+   const backupVersion=backup?`${backup.version||"Unknown"} · code ${backup.versionCode||"?"}`:"—";
+   const deviceVersion=device?`${device.version||"Unknown"} · code ${device.versionCode||"?"}`:"Not installed";
+   const meta=item.author?`<span><b>Author</b>${backupEscapeHtml(item.author)}</span>`:"";
+   const description=item.description?`<p class="backup-module-description">${backupEscapeHtml(item.description)}</p>`:"";
+   card.innerHTML=`<div class="backup-module-card-head"><div class="backup-module-identity"><strong>${name}</strong><code>${id}</code></div><span class="backup-module-status">${badge}</span></div><div class="backup-module-versions"><div><small>BACKUP VERSION</small><strong>${backupEscapeHtml(backupVersion)}</strong></div><div><small>DEVICE VERSION</small><strong>${backupEscapeHtml(deviceVersion)}</strong></div></div>${meta?`<div class="backup-module-meta">${meta}</div>`:""}${description}`;
+   section.appendChild(card);
+  }
+  container.appendChild(section);
+ }
+ if(!total)container.innerHTML='<div class="backup-preview-empty">No module metadata was included and no installed modules were detected.</div>';
 }
 function prepareBackupPreview(file,data){
- const settings=JSON.parse(decodeBackupEntryText(data.settings));
- const enabledSettings=Object.entries(BACKUP_SETTING_LABELS).filter(([key])=>settings[key]===true).map(([,label])=>label);
- enabledSettings.unshift(`UI scale: ${Number.isFinite(Number(settings.scale))?settings.scale+"%":"default"}`);
- if(typeof settings.lang==="string"&&settings.lang)enabledSettings.push(`Language: ${settings.lang}`);
- const enabledFlags=[];
- for(const [id,label] of Object.entries(BACKUP_FLAG_LABELS)){
-  if(Object.prototype.hasOwnProperty.call(data.files,id))enabledFlags.push(label);
- }
- if(data.pif&&Object.prototype.hasOwnProperty.call(data.pif,"advanced"))enabledFlags.push("Advanced Spoofing");
- const blacklistEntry=data.files["blacklist.txt"];
- const apps=blacklistEntry?decodeBackupEntryText(blacklistEntry).split(/\r?\n/).map(v=>v.trim()).filter(Boolean):[];
  document.getElementById("backup-confirm-filename").textContent=file.name;
- backupPreviewItems(document.getElementById("backup-preview-settings"),enabledSettings,"No interface options are enabled in this backup.");
- backupPreviewItems(document.getElementById("backup-preview-flags"),enabledFlags,"No recognized boot/module feature flags are enabled in this backup.");
- backupPreviewItems(document.getElementById("backup-preview-blacklist"),apps.map(app=>app),"No apps are listed in blacklist.txt.");
- const overlay=document.getElementById("backup-confirm-overlay");
- overlay.hidden=false;
- document.body.style.overflow="hidden";
+ backupPreviewItems(document.getElementById("backup-preview-settings"),data.files.map(f=>`${f.path}  ·  ${f.mode}`),"No files are included.");
+ renderBackupModuleInventory(document.getElementById("backup-preview-flags"),data.modules,data.installedModules||[]);
+ backupPreviewItems(document.getElementById("backup-preview-blacklist"),[`${data.files.length} files will be restored.`,"Installed modules will not be installed or replaced.","File permissions will be restored from the archive manifest."],"");
+ const overlay=document.getElementById("backup-confirm-overlay");overlay.hidden=false;document.body.style.overflow="hidden";
 }
-function closeBackupPreview(){
- const overlay=document.getElementById("backup-confirm-overlay");
- if(overlay)overlay.hidden=true;
- document.body.style.overflow="";
- pendingBackupRestore=null;
-}
+function closeBackupPreview(){const overlay=document.getElementById("backup-confirm-overlay");if(overlay)overlay.hidden=true;document.body.style.overflow="";const archive=pendingBackupRestore?.data?.archive;pendingBackupRestore=null;if(archive)runShell(`rm -f ${shellQuote(archive)}`).catch(()=>{});}
 async function restoreBoxBrainBackup(data){
- const staged=[];const add=(path,entry)=>staged.push({path,encoded:entryBytes(entry)});
- add(UI_SETTINGS_FILE,data.settings);for(const [name,e] of Object.entries(data.files))add(`${BOXBRAIN}/${name}`,e);for(const [name,e] of Object.entries(data.pif))add(`${BOXBRAIN}/PIF/${name}`,e);
- const stageRoot=`${BOXBRAIN}/.backup-restore-${Date.now()}`,chunkSize=65536;
+ const archive=data.archive,stage=`/data/local/tmp/ib-restore-${Date.now()}`;
  try{
-  await runShell(`set -e; mkdir -p ${shellQuote(`${BOXBRAIN}/PIF`)} ${shellQuote(stageRoot)}`);
-  for(let i=0;i<staged.length;i++){
-   const item=staged[i],temp=`${stageRoot}/${i}.b64`,decoded=`${stageRoot}/${i}`;
-   await runShell(`: > ${shellQuote(temp)}`);
-   for(let j=0;j<item.encoded.length;j+=chunkSize){
-    const chunk=item.encoded.slice(j,j+chunkSize);
-    await runShell(`cat >> ${shellQuote(temp)} << 'IB_RESTORE_CHUNK'\n${chunk}\nIB_RESTORE_CHUNK`);
-   }
-   await runShell(`base64 -d ${shellQuote(temp)} > ${shellQuote(decoded)}`);item.decoded=decoded;
+  for(const f of data.files){if(f.path.startsWith("data/adb/modules/")||f.path.startsWith("data/adb/modules_update/"))throw new Error("Refusing to restore installed module files.");}
+  await runShell(`set -e; mkdir -p ${shellQuote(stage)}; /system/bin/tar -xzf ${shellQuote(archive)} -C ${shellQuote(stage)}` ,120000);
+  for(const f of data.files){
+   const src=`${stage}/${f.path}`,dest=`/${f.path}`,dir=dest.slice(0,dest.lastIndexOf("/")),tmp=`${dest}.ib-restore-tmp`;
+   await runShell(`set -e; test -f ${shellQuote(src)}; mkdir -p ${shellQuote(dir)}; cat ${shellQuote(src)} > ${shellQuote(tmp)}; mv -f ${shellQuote(tmp)} ${shellQuote(dest)}; chmod ${shellQuote(f.mode)} ${shellQuote(dest)}`,30000);
   }
-  for(const item of staged){
-   const dir=item.path.slice(0,item.path.lastIndexOf("/")),tmp=item.path+".ib-restore-tmp";
-   await runShell(`mkdir -p ${shellQuote(dir)}; cat ${shellQuote(item.decoded)} > ${shellQuote(tmp)}; mv -f ${shellQuote(tmp)} ${shellQuote(item.path)}`);
-  }
-  await runShell(`rm -rf ${shellQuote(stageRoot)}`);
- }catch(e){try{await runShell(`rm -rf ${shellQuote(stageRoot)}; find ${shellQuote(BOXBRAIN)} -maxdepth 2 -type f -name '*.ib-restore-tmp' -delete`)}catch{}throw new Error("Restore failed; temporary files were cleaned where possible. "+e.message)}
- try{for(const key of Object.keys(localStorage))if(key.startsWith("ib"))localStorage.removeItem(key);await loadUISettings();if(window.i18nSetLanguage)await window.i18nSetLanguage(uiSettings.lang)}catch{}popup("Backup restored successfully","success");setTimeout(()=>location.reload(),400);
+  await runShell(`rm -rf ${shellQuote(stage)}`);
+ }catch(e){try{await runShell(`rm -rf ${shellQuote(stage)}; find /data/adb -type f -name '*.ib-restore-tmp' -delete`)}catch{}throw new Error("Restore failed: "+e.message)}
+ try{for(const key of Object.keys(localStorage))if(key.startsWith("ib"))localStorage.removeItem(key);await loadUISettings();if(window.i18nSetLanguage)await window.i18nSetLanguage(uiSettings.lang)}catch{}
+ try{await runShell(`rm -f ${shellQuote(archive)}`)}catch{}
+ popup("Configuration restored successfully","success");setTimeout(()=>location.reload(),500);
 }
+
 function initBackupRestore(){
  const create=document.getElementById("create-backup"),choose=document.getElementById("choose-backup"),input=document.getElementById("backup-file-input"),selected=document.getElementById("backup-selected");
  const overlay=document.getElementById("backup-confirm-overlay"),cancel=document.getElementById("backup-restore-cancel"),close=document.getElementById("backup-confirm-close"),confirmButton=document.getElementById("backup-restore-confirm");
  if(!create||!choose||!input)return;
- create.addEventListener("click",async()=>{create.disabled=true;try{await createBoxBrainBackup()}catch(e){popup(e.message||"Backup failed","error")}finally{create.disabled=false}});
+ create.addEventListener("click",async()=>{create.disabled=true;create.textContent="Creating archive…";try{await createBoxBrainBackup()}catch(e){popup(e.message||"Backup failed","error")}finally{create.disabled=false;create.textContent="Create Backup"}});
  choose.addEventListener("click",()=>input.click());
+ input.accept=".tar.gz,.tgz,application/gzip";
  input.addEventListener("change",async()=>{
-  const file=input.files&&input.files[0];
-  if(!file){input.value="";return}
-  selected.textContent=`Selected: ${file.name}`;
+  const file=input.files&&input.files[0];if(!file){input.value="";return}selected.textContent=`Selected: ${file.name}`;
   try{
-   if(!file.name.toLowerCase().endsWith(".json"))throw new Error("Select a .json backup file.");
-   if(file.size>20*1024*1024)throw new Error("Backup file is larger than the 20 MB limit.");
-   let data;try{data=JSON.parse(await file.text())}catch{throw new Error("The selected file is not valid JSON.")}
-   validateBoxBackup(data);
-   pendingBackupRestore={file,data};
-   prepareBackupPreview(file,data);
-  }catch(e){popup(e.message||"Invalid backup file","error")}
+   if(!/\.(tar\.gz|tgz)$/i.test(file.name))throw new Error("Select an Integrity Box .tar.gz backup.");
+   const archive=await uploadBackupArchive(file),manifest=await parseArchiveManifest(archive),installedModules=await inspectInstalledModules();
+   const data={archive,files:manifest.files,modules:manifest.modules,installedModules};validateBoxBackup(data);pendingBackupRestore={file,data};prepareBackupPreview(file,data);
+  }catch(e){popup(e.message||"Invalid backup archive","error");selected.textContent="Backup import failed"}
   finally{input.value=""}
  });
- const cancelPreview=()=>closeBackupPreview();
- cancel?.addEventListener("click",cancelPreview);
- close?.addEventListener("click",cancelPreview);
- overlay?.addEventListener("click",event=>{if(event.target===overlay)cancelPreview()});
- document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay&&!overlay.hidden)cancelPreview()});
- confirmButton?.addEventListener("click",async()=>{
-  if(!pendingBackupRestore)return;
-  const pending=pendingBackupRestore;
-  confirmButton.disabled=true;cancel.disabled=true;close.disabled=true;
-  confirmButton.textContent="Restoring…";
-  try{await restoreBoxBrainBackup(pending.data);closeBackupPreview()}
-  catch(e){popup(e.message||"Restore failed","error")}
-  finally{confirmButton.disabled=false;cancel.disabled=false;close.disabled=false;confirmButton.textContent="Restore backup"}
- });
+ const cancelPreview=()=>closeBackupPreview();cancel?.addEventListener("click",cancelPreview);close?.addEventListener("click",cancelPreview);overlay?.addEventListener("click",event=>{if(event.target===overlay)cancelPreview()});document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay&&!overlay.hidden)cancelPreview()});
+ confirmButton?.addEventListener("click",async()=>{if(!pendingBackupRestore)return;const pending=pendingBackupRestore;confirmButton.disabled=true;if(cancel)cancel.disabled=true;if(close)close.disabled=true;confirmButton.textContent="Restoring…";try{await restoreBoxBrainBackup(pending.data);closeBackupPreview()}catch(e){popup(e.message||"Restore failed","error")}finally{confirmButton.disabled=false;if(cancel)cancel.disabled=false;if(close)close.disabled=false;confirmButton.textContent="Restore backup"}});
 }
 
 initLogFileToggle();
@@ -1759,7 +2522,7 @@ function openUIResetConfirm(){
 async function resetAllUISettings(){
   uiSettings={...UI_DEFAULTS};
   try{
-    ["ibUiScale","ibTileSize","ibCustomFontEnabled","ibFullscreen","ibAnimatedBackground","ibMonochromeTheme","ibBackgroundMusic","ibEdgeSwipe","ibEdgeTap","ibBackButton","ibTabSwipe","ibGestureRight","ibOpeningToasts","ibSkipIntro","ibUIStyle","ibUILayout","ibUICache","ibLang"].forEach(key=>localStorage.removeItem(key));
+    ["ibUiScale","ibTileSize","ibCustomFontEnabled","ibFullscreen","ibAnimatedBackground","ibMonochromeTheme","ibBackgroundMusic","ibEdgeSwipe","ibEdgeTap","ibBackButton","ibTabSwipe","ibGestureRight","ibOpeningToasts","ibSkipIntro","ibUICache","ibLang"].forEach(key=>localStorage.removeItem(key));
     Object.keys(localStorage).filter(key=>key.indexOf("ibI18nCache:")===0).forEach(key=>localStorage.removeItem(key));
   }catch{}
   try{window.i18nClearCache?.()}catch{}
@@ -1799,6 +2562,9 @@ document.addEventListener("DOMContentLoaded",async()=>{
   try{initUIStyle()}catch(e){console.error("initUIStyle",e)}
   try{initCustomFont()}catch(e){console.error("initCustomFont",e)}
   try{initMinimalistCustomization()}catch(e){console.error("initMinimalistCustomization",e)}
+  const runSimplicityProbe=()=>{autoEnableMinimalSimplicityForModules().catch(e=>console.error("automatic simplicity mode",e))};
+  if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(runSimplicityProbe,{timeout:1200});
+  else setTimeout(runSimplicityProbe,250);
   try{initUICache()}catch(e){console.error("initUICache",e)}   try{initUIReset()}catch(e){console.error("initUIReset",e)}
   try{document.getElementById("refresh-announcements")?.addEventListener("click",()=>loadAnnouncements(true))}catch(e){console.error("announcements",e)}
   try{attachButtonListeners()}catch(e){console.error("buttons",e)}

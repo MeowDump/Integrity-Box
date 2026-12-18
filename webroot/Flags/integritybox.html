@@ -1,4 +1,29 @@
 <!DOCTYPE html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -18,7 +43,7 @@
  --transition:0.3s;
  --success:#4dff88;
  --danger:#ff4d4d;
- --warning:#ffaa4d;
+ --warning:#4da3ff;
  --text2:#9aa3ff;
 }
 *{box-sizing:border-box}
@@ -137,8 +162,8 @@ h1 .material-icons{
  color:var(--success);
 }
 .row.active .badge.warn{
- background:rgba(255,170,77,0.15);
- border-color:rgba(255,170,77,0.25);
+ background:rgba(77,163,255,0.15);
+ border-color:rgba(77,163,255,0.25);
  color:var(--warning);
 }
 .row.active .badge.danger{
@@ -325,8 +350,8 @@ h1 .material-icons{
 .info-btn .material-icons{font-size:16px}
 .safemode-notice{
  position:relative;z-index:2;
- background:rgba(255,170,77,0.1);
- border:1px solid rgba(255,170,77,0.25);
+ background:rgba(77,163,255,0.1);
+ border:1px solid rgba(77,163,255,0.25);
  border-radius:14px;
  padding:14px 16px;
  margin-bottom:14px;
@@ -461,6 +486,12 @@ h1 .material-icons{
  overflow:hidden;
  margin-bottom:16px;
 }
+.section-label.collapsible-heading{cursor:pointer;user-select:none;padding:10px 4px;border-radius:10px;transition:background .2s ease}
+.section-label.collapsible-heading:hover{background:rgba(255,255,255,.035)}
+.section-label .collapse-chevron{margin-left:auto;font-size:18px;opacity:.65;transition:transform .2s ease}
+.section-label.collapsible-heading[aria-expanded="true"] .collapse-chevron{transform:rotate(180deg)}
+.row-group.collapsed{display:none}
+@media(prefers-reduced-motion:reduce){.section-label .collapse-chevron{transition:none}}
 .row-group .row{
  padding:10px 14px;
  margin-bottom:0;
@@ -485,7 +516,7 @@ h1 .material-icons{
 .row-group .row .content{display:flex;flex-direction:column;justify-content:center;gap:3px}
 .row-group .row .badge{margin-top:1px}
 .row-group .row:last-child{border-bottom:none}
-.row-group.action-group{border-left:3px solid rgba(255,170,77,0.35)}
+.row-group.action-group{border-left:3px solid rgba(77,163,255,0.35)}
 .row-group.general-group{border-left:3px solid rgba(77,255,136,0.25)}
 .row-group.kernel-group{border-left:3px solid rgba(255,77,77,0.35)}
 
@@ -496,6 +527,7 @@ h1 .material-icons{
  .icon-wrap{width:38px;height:38px}
 }
 </style>
+<link rel="stylesheet" href="../switch.css">
 </head>
 <body>
 
@@ -1051,7 +1083,32 @@ function init(){
  KERNEL_FLAGS.forEach(function(g){kernelContainer.appendChild(createKernelRow(g))});
  GENERAL_FLAGS.forEach(function(g){generalContainer.appendChild(createGeneralRow(g))});
 
+ initCollapsibleGroups();
  setTimeout(refreshAll,50);
+}
+
+function initCollapsibleGroups(){
+ document.querySelectorAll(".card > .section-label").forEach(function(label){
+  var group=label.nextElementSibling;
+  if(!group||!group.classList.contains("row-group")||label.classList.contains("collapsible-heading"))return;
+  var chevron=document.createElement("span");
+  chevron.className="material-icons collapse-chevron";
+  chevron.setAttribute("aria-hidden","true");
+  chevron.textContent="expand_more";
+  label.appendChild(chevron);
+  label.classList.add("collapsible-heading");
+  label.setAttribute("role","button");
+  label.setAttribute("tabindex","0");
+  label.setAttribute("aria-expanded","false");
+  group.classList.add("collapsed");
+  function toggle(){
+   var expanded=label.getAttribute("aria-expanded")==="true";
+   label.setAttribute("aria-expanded",String(!expanded));
+   group.classList.toggle("collapsed",expanded);
+  }
+  label.addEventListener("click",toggle);
+  label.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
+ });
 }
 
 document.addEventListener("DOMContentLoaded",init);

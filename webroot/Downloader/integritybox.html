@@ -1,4 +1,29 @@
 <!DOCTYPE html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -363,6 +388,7 @@ position:relative;z-index:2;
 .icon-wrap{width:36px;height:36px}
 }
 </style>
+<link rel="stylesheet" href="../switch.css">
 </head>
 <body>
 <div class="card">
@@ -435,13 +461,12 @@ Download Selected
 <script>
 var DOWNLOADS = [
   { id: "zn", name: "Zygisk Next", desc: "LSPosed / v1.5.3", type: "zip", url: "https://github.com/LSPosed/ZygiskNext/releases/download/v1.5.3/Zygisk-Next-1.5.3-880-22a1bf5-release.zip", filename: "ZygiskNext.zip" },
-  { id: "mz", name: "Meow Zygisk", desc: "MeowDump / v3", type: "zip", url: "https://github.com/MeowDump/MeowZygisk/releases/download/v3/v3-MeowZygisk-22-09-2026.zip", filename: "MeowZygisk.zip" },
-  { id: "tsm", name: "TEE Simulator", desc: "JingMatrix / canary-76", type: "zip", url: "https://github.com/JingMatrix/TEESimulator/releases/download/canary-76/TEESimulator-v4.0-76-06f9f2e-Release.zip", filename: "TEEsimulator.zip" },
-  { id: "ts", name: "TrickyStore OOS", desc: "5ec1cff / v3.1.0", type: "zip", url: "https://github.com/beakthoven/TrickyStoreOSS/releases/download/v3.1.0/Tricky-Store-OSS-v3.1.0-172-41383f5-Release.zip", filename: "TrickyStoreOOS.zip" },
-  { id: "hma2", name: "HMA-OSS", desc: "frknkrc44 / oss-175", type: "zip", url: "https://github.com/frknkrc44/HMA-OSS/releases/download/oss-175/HMA-OSS-ZYGISK-oss-175-release.zip", filename: "HMA_OOS.zip" },
+  { id: "mz", name: "Meow Zygisk", desc: "MeowDump / Beta-R1", type: "zip", url: "https://github.com/MeowDump/MeowZygisk/releases/download/Beta-R1/MeowZygisk-Beta-R1.zip", filename: "MeowZygisk.zip" },
+  { id: "tsm", name: "Meow Simulator", desc: "MeowDump / v4", type: "zip", url: "https://github.com/MeowDump/MeowSimulator/releases/download/v4/v4-MeowSimulator-Release.zip", filename: "MeowSimulator.zip" },
+  { id: "hma2", name: "HMA-OSS", desc: "frknkrc44 / oss-177", type: "zip", url: "https://github.com/frknkrc44/HMA-OSS/releases/download/oss-177/HMA-OSS-ZYGISK-oss-177-release.zip", filename: "HMA_OOS.zip" },
   { id: "sh", name: "SeLinuxHook", desc: "Admirepowered / 1.1.6.1", type: "kpm", url: "https://github.com/MeowDump/TG2Git/releases/download/TG2Git/selinux_hook_1.1.6.1.kpm", filename: "SeLinuxHook.kpm" },
   { id: "hma", name: "HMA OOS Config", desc: "MeowDump / config.json", type: "json", url: "https://github.com/MeowDump/Integrity-Box/releases/download/archive/HMA-OOS.json", filename: "HMA_OOS_Config.json" },
-  { id: "ka", name: "KeyAttestation", desc: "VisionR1 / v2.0.4", type: "apk", url: "https://github.com/VisionR1/KeyAttestation/releases/download/v2.0.4(264)-Fork/KeyAttestation-v2.0.4-Vision.apk", filename: "KeyAttestation.apk" },
+  { id: "ka", name: "KeyAttestation", desc: "MeowDump / Beta", type: "apk", url: "https://github.com/MeowDump/KeyAttestation/releases/download/commit-e788b24565d493d23694da0e4b2b900dbc9622c9/Meow-Key-Attestation-68.apk", filename: "KeyAttestation.apk" },
   { id: "ul", name: "UpdateLocker", desc: "ru.mike / v1.4.3", type: "apk", url: "https://github.com/Xposed-Modules-Repo/ru.mike.updatelocker/releases/download/20-1.4.3/updatelocker_v1.4.3_icon.apk", filename: "UpdateLocker.apk" },
   { id: "rp", name: "Reverse Pixelify", desc: "uragiristereo / v1.0", type: "apk", url: "https://github.com/uragiristereo/Reverse_Pixelify/releases/download/v1.0/Reverse_Pixelify_v1.0.apk", filename: "Disable_ROM_spoofing_lsposed.apk" },
   { id: "kw", name: "KSU WebUI", desc: "MeowDump / v2", type: "apk", url: "https://github.com/MeowDump/KsuWebUIStandalone/releases/download/v2/v2-Meow-KsuWebUI.apk", filename: "WebUI.apk" },

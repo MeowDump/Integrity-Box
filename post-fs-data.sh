@@ -1,4 +1,28 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
+
 MODPATH="${0%/*}"
 . $MODPATH/common_func.sh
 
@@ -7,13 +31,26 @@ boot="/data/adb/service.d"
 backend="$MODPATH/webroot/common_scripts"
 mkdir -p "$BOX/Integrity-Box-Logs"
 
+# Run cleanup on boot
+sh "$backend/cleanup.sh" || true
+[ ! -d "$MODPATH/toolkit/BootConfiguration" ] || rm -rf "$MODPATH/toolkit/BootConfiguration"
+
+# Handle meow simulator 
+if [ -d "/data/adb/modules/teesim" ]; then
+    mkdir -p "$BOX"
+    [ -f "$BOX/sim-pixel" ] || touch "$BOX/sim-pixel"
+    [ -f "$BOX/sim-key" ] || touch "$BOX/sim-key"
+    [ -f "$BOX/sim-target" ] || touch "$BOX/sim-target"
+else
+    [ ! -f "$BOX/sim-pixel" ] || rm "$BOX/sim-pixel"
+    [ ! -f "$BOX/sim-key" ] || rm "$BOX/sim-key"
+    [ ! -f "$BOX/sim-target" ] || rm "$BOX/sim-target"
+fi
+
 # Verify backend perms
 for _f in \
     "$MODPATH/webroot/Canary.sh" \
-    "$MODPATH/resetprop-rs/resetprop-x86_64" \
-    "$MODPATH/resetprop-rs/resetprop-x86" \
-    "$MODPATH/resetprop-rs/resetprop-armeabi-v7a" \
-    "$MODPATH/resetprop-rs/resetprop-arm64-v8a" \
+    "$MODPATH/pixelprop.sh" \
     "$MODPATH/libTrickyStoreOSS.so" \
     "$MODPATH/attestation.dex" \
     "$MODPATH/inject" \
@@ -24,7 +61,7 @@ for _f in \
     "$boot/hash.sh" \
     "$boot/lineage.sh" \
     "$boot/.box_cleanup.sh" \
-    "$backend/custom_pif.sh" \
+    "$backend/killer.sh" \
     "$backend/teesim.sh" \
     "$backend/susfiles.sh" \
     "$backend/PID.sh" \
@@ -34,6 +71,9 @@ for _f in \
     "$backend/spectre.sh" \
     "$backend/resetprop.sh" \
     "$backend/Report.sh" \
+    "$backend/adblock.sh" \
+    "$backend/android_id.sh" \
+    "$backend/hidefiles.sh" \
     "$backend/status.sh" \
     "$backend/force_override.sh" \
     "$backend/override_lineage.sh" \
@@ -44,6 +84,16 @@ for _f in \
 do
     make_exec "$_f" || true
 done
+
+sh "$backend/adblock.sh" apply || true
+sh "$backend/android_id.sh" apply || true
+
+if [ -f /data/adb/magisk/magisk ]; then
+    for binary in "$MODPATH"/resetprop-rs/resetprop-*; do
+        [ -f "$binary" ] || continue
+        chmod 755 "$binary"
+    done
+fi
 
 # Skip disabling built-in spoofing when zygiskless mode is enabled 
 if [ -f "$BOX/zygisk" ]; then

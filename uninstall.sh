@@ -1,4 +1,28 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
+
 set -x
 
 # Log file & Logger
@@ -78,6 +102,9 @@ delete_file /data/adb/service.d/hash.sh
 delete_file /data/adb/service.d/lineage.sh
 delete_file /data/adb/service.d/prop.sh
 delete_file /data/adb/service.d/shamiko.sh
+delete_file /data/adb/service.d/tricky.sh
+delete_file /data/adb/service.d/box_bootloop_saver.sh
+delete_file /data/adb/post-fs-data.d/box_bootloop_saver.sh
 delete_file /data/adb/modules/hosts #addon for magisk
 
 # Restore backups

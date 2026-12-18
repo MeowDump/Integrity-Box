@@ -1,4 +1,29 @@
 <!doctype html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -272,6 +297,7 @@ body{
   .info-tooltip{width:260px;right:-5px}
 }
 </style>
+<link rel="stylesheet" href="../switch.css">
 </head>
 <body>
 <div class="container">
@@ -404,7 +430,7 @@ body{
 
 <script>
 const TARGET_FILE="/data/adb/modules/integrity-box/apps.txt";
-const PROP_FILE="/data/adb/modules/integrity-box/config.meow";
+const PROP_FILE="/data/adb/modules/integrity-box/integrity.box.prop";
 const FLAG_FILE="/data/adb/Box-Brain/per-app-spoofing";
 const ZYGISK_PATH="/data/adb/modules/integrity-box/zygisk";
 const BACKUP_DIR="/sdcard/Download/DeviceSpoofer";

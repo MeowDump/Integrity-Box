@@ -1,14 +1,33 @@
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
+
 RECORD="/data/adb/Box-Brain/Integrity-Box-Logs"
 BOX="/data/adb/Box-Brain"
 LOGZ="/data/adb/Box-Brain/Integrity-Box-Logs/move.log"
 LOG_FILE="/data/adb/Box-Brain/Integrity-Box-Logs/action.log"
 
-# Truncate per-run logs once at startup instead of inside every logger
 mkdir -p "$RECORD"
-#for _f in denylist.log lineage.log patch.log boot.log; do
-#    : > "$RECORD/$_f"
-#done
-#: > "$LOG_FILE"
 
 record() { # record <file> <message>
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $2" >> "$RECORD/$1"
@@ -257,7 +276,7 @@ launch_webui() {
 update_module_description() {
   MODPATH="/data/adb/modules/integrity-box"
   PROP="$MODPATH/module.prop"
-  P="$MODPATH/config.meow"
+  P="$MODPATH/integrity.box.prop"
   BRAIN="/data/adb/Box-Brain"
 
   # Find BusyBox
@@ -283,15 +302,15 @@ update_module_description() {
   else
     # Read spoofed identity
     MODEL=""
-    INITSDK=""
+    ID=""
 
     if [ -f "$P" ]; then
       MODEL=$("$bb" sed -n 's/^MODEL=//p' "$P" | "$bb" head -n1)
-      INITSDK=$("$bb" sed -n 's/^DEVICE_INITIAL_SDK_INT=//p' "$P" | "$bb" head -n1)
+      ID=$("$bb" sed -n 's/^ID=//p' "$P" | "$bb" head -n1)
     fi
 
     [ -z "$MODEL" ] && MODEL="Unknown"
-    [ -z "$INITSDK" ] && INITSDK="Unknown"
+    [ -z "$ID" ] && ID="Unknown"
 
     # Status indicators
     STATUS=""
@@ -303,12 +322,12 @@ update_module_description() {
 
     [ -f "$BRAIN/force-reset" ] && STATUS="${STATUS}⏤͟͞𝗔𝗚𝗥𝗘𝗦𝗦𝗜𝗩𝗘 𝗠𝗢𝗗𝗘 🔥 "
 
-    DESC="${STATUS}•• $MODEL | InitSDK $INITSDK"
+    DESC="${STATUS}•• $MODEL | $ID"
   fi
 
   # Update description
   if detect_conflict >/dev/null 2>&1; then
-    DESC="[built-in tricky store] •• $MODEL | InitSDK $INITSDK"
+    DESC="[built-in tricky store] •• $MODEL | $ID"
   fi
 
   "$bb" sed -i '/^description=/d' "$PROP"
@@ -458,6 +477,7 @@ download_keybox() {
 update_targets() {
   local BOX="/data/adb/Box-Brain"
   local SKIP_FILE="$BOX/skip"
+  local RKP_FLAG="$BOX/rkp"
   local TARGET_DIR="/data/adb/tricky_store"
   local TARGET="$TARGET_DIR/target.txt"
   local BACKUP="$TARGET.bak"
@@ -574,9 +594,28 @@ update_targets() {
     echo " ✦ No blacklist configured. Skipping.."
   fi
 
-  # Mark targets for broken TEE devices.
+  # Apply RKP markers independently of TEE status.
+  if [ -f "$RKP_FLAG" ]; then
+    if ! sed -i \
+      -e '/^com.android.vending$/s/$/?/' \
+      -e '/^com.google.android.gms$/s/$/?/' \
+      -e '/^io.github.qwq233.keyattestation$/s/$/?/' \
+      -e '/^io.github.vvb2060.keyattestation$/s/$/?/' \
+      -e '/^com.eltavine.duckdetector$/s/$/?/' "$TMP"; then
+      echo " ✖ Failed to apply RKP target markers."
+      [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
+      _restore_target_update_state
+      unset -f _restore_target_update_state
+      return 1
+    fi
+    echo " ✦ RKP support has been added"
+  fi
+
+  # Mark remaining targets for broken TEE devices.
   if [ "$teeBroken" = "true" ]; then
-    if ! sed -i 's/$/!/' "$TMP"; then
+    if ! sed -i \
+      -e '/^[^?]*$/s/$/!/' \
+      "$TMP"; then
       echo " ✖ Failed to apply TEE markers."
       [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
       _restore_target_update_state
@@ -603,6 +642,7 @@ update_targets() {
   [ "$success" -eq 1 ]
 }
 
+
 handle_security_patch() {
   local BOX="/data/adb/Box-Brain"
   local LOGDIR="$BOX/Integrity-Box-Logs"
@@ -615,20 +655,6 @@ handle_security_patch() {
   local FILE_PATH="/data/adb/tricky_store/security_patch.txt"
   local BRAND_PROP
   local CURRENT_PROP
-  local PATCH_AUTO="$BOX/patch_auto"
-  local KEEP_PATCH=0
-
-  # A date stored in patch.txt by the user wins over the current month, unless
-  # patch_auto exists. Rewriting patch.txt unconditionally here desynchronises the
-  # spoofed properties from the attestation whenever the real patch level of the
-  # device is older than the profile in use (non-Pixel hardware), which drops strong
-  # integrity back to basic after a perfectly innocent tap on the Action button.
-  PATCH_DATE="$(date '+%Y-%m')-05"
-  if [ ! -f "$PATCH_AUTO" ] && [ -s "$PATCH_FILE" ] &&
-     grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]]*$' "$PATCH_FILE" 2>/dev/null; then
-    PATCH_DATE="$(tr -d ' \t\r\n' < "$PATCH_FILE")"
-    KEEP_PATCH=1
-  fi
 
   BRAND_PROP="$(getprop ro.product.system.brand)"
 
@@ -640,15 +666,32 @@ handle_security_patch() {
 
   mkdir -p "$LOGDIR" 2>/dev/null
 
-  # Write the date to patch.txt, but never overwrite a date the user pinned
-  if [ "$KEEP_PATCH" -eq 1 ]; then
-    echo " ✦ Kept patch date from patch.txt: $PATCH_DATE" >> "$PATCH_LOG"
-    echo " ✦ Patch date kept from patch.txt: $PATCH_DATE"
-  elif ! echo "$PATCH_DATE" > "$PATCH_FILE"; then
-    echo " ✖ Failed to write patch date to $PATCH_FILE"
-    return 1
+  # Take the patch date from integrity.box.prop (SECURITY_PATCH=YYYY-MM-DD)
+  local SRC_PROP SRC_DATE
+  for SRC_PROP in /data/adb/modules/integrity-box/integrity.box.prop \
+                  /data/adb/modules_update/integrity-box/integrity.box.prop; do
+    [ -f "$SRC_PROP" ] || continue
+    SRC_DATE="$(sed -n 's/^SECURITY_PATCH=//p' "$SRC_PROP" | head -n 1 | tr -d ' \t\r\n')"
+    case "$SRC_DATE" in
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) break ;;
+    esac
+    SRC_DATE=""
+  done
+
+  if [ -n "$SRC_DATE" ]; then
+    PATCH_DATE="$SRC_DATE"
+    if ! printf '%s\n' "$PATCH_DATE" > "$PATCH_FILE" 2>>"$PATCH_LOG"; then
+      echo " ✖ Failed to write $PATCH_FILE"
+      return 1
+    fi
+  elif [ -s "$PATCH_FILE" ] &&
+     grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}[[:space:]]*$' "$PATCH_FILE" 2>/dev/null; then
+    # Fall back to the previously saved date
+    PATCH_DATE="$(tr -d ' \t\r\n' < "$PATCH_FILE")"
   else
-    echo " ✦ Wrote generated patch date to patch.txt: $PATCH_DATE" >> "$PATCH_LOG"
+    echo " ✖ No valid SECURITY_PATCH found in integrity.box.prop or $PATCH_FILE"
+    echo " ✖ Security patch handling aborted." >> "$PATCH_LOG"
+    return 1
   fi
 
   if ! mkdir -p "${FILE_PATH%/*}" 2>/dev/null; then
@@ -1208,37 +1251,83 @@ verify_trickybox() {
     LOG="/data/adb/Box-Brain/TrickyBox/worker.log"
     mkdir -p "$(dirname "$LOG")" || return 1
 
+    log_msg() {
+        printf '[%s] %s\n' "$(date '+%F %T')" "$*" >> "$LOG"
+    }
+
+    log_msg "---------------------------------"
+    log_msg "Starting TrickyBox verification."
+
     if detect_conflict; then
         PID_FILE="/data/adb/Box-Brain/TrickyBox/.service.lock/pid"
         SCRIPT="/data/adb/service.d/tricky.sh"
-        printf '[%s] No conflict detected.\n' "$(date '+%F %T')" >> "$LOG"
+        log_msg "Conflict check passed. Selecting custom TrickyBox script."
     else
         PID_FILE="/data/adb/modules/tricky_store/.service.lock/pid"
         SCRIPT="/data/adb/modules/tricky_store/service.sh"
-        printf '[%s] Conflict detected.\n' "$(date '+%F %T')" >> "$LOG"
+        log_msg "Conflict detected. Selecting original Tricky Store script."
 
         [ -f "$PID_FILE" ] || {
-            printf '[%s] Tricky Store PID file missing; skipping launch.\n' "$(date '+%F %T')" >> "$LOG"
+            log_msg "Tricky Store PID file missing; skipping launch."
             return 0
         }
     fi
 
+    if [ ! -f "$SCRIPT" ]; then
+        log_msg "ERROR: Script not found: $SCRIPT"
+        return 1
+    fi
+
+    log_msg "Selected script: $SCRIPT"
+
     if [ -f "$PID_FILE" ]; then
         PID=$(tr -d '[:space:]' < "$PID_FILE")
 
-        if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
-            printf '[%s] Process already running (PID: %s); skipping launch.\n' "$(date '+%F %T')" "$PID" >> "$LOG"
-            return 0
-        fi
+        case "$PID" in
+            ''|*[!0-9]*)
+                log_msg "Invalid PID file: $PID"
+                ;;
+            *)
+                if [ "$PID" -gt 1 ] 2>/dev/null &&
+                   kill -0 "$PID" 2>/dev/null; then
+
+                    CMDLINE=""
+                    if [ -r "/proc/$PID/cmdline" ]; then
+                        CMDLINE=$(tr '\000' ' ' < "/proc/$PID/cmdline")
+                    fi
+
+                    case "$CMDLINE" in
+                        *"$SCRIPT"*)
+                            log_msg "TrickyBox is already running (PID: $PID). Skipping launch."
+                            return 0
+                            ;;
+                        *)
+                            log_msg "PID $PID belongs to another process."
+                            log_msg "Existing command: ${CMDLINE:-unavailable}"
+                            ;;
+                    esac
+                else
+                    log_msg "Stale PID detected: $PID"
+                fi
+                ;;
+        esac
+    else
+        log_msg "PID file missing."
     fi
 
-    [ -f "$SCRIPT" ] || {
-        printf '[%s] Script not found: %s\n' "$(date '+%F %T')" "$SCRIPT" >> "$LOG"
-        return 1
-    }
+    log_msg "Launching: $SCRIPT"
 
-    printf '[%s] Launching: %s\n' "$(date '+%F %T')" "$SCRIPT" >> "$LOG"
     nohup sh "$SCRIPT" >> "$LOG" 2>&1 </dev/null &
+    NEW_PID=$!
+
+    if [ -n "$NEW_PID" ]; then
+        log_msg "Background process launched. PID: $NEW_PID"
+    else
+        log_msg "ERROR: Failed to launch script."
+        return 1
+    fi
+
+    return 0
 }
 
 # TrickyStore derives its stored keys from the keybox, so they only have to be

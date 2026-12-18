@@ -1,0 +1,12 @@
+.switch{width:52px!important;height:32px!important;flex:0 0 52px;-webkit-tap-highlight-color:transparent}
+.switch .slider{position:absolute;inset:0;border:0;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2px #8b92a8;transition:background-color .25s cubic-bezier(.2,0,0,1),box-shadow .25s cubic-bezier(.2,0,0,1)}
+.switch .slider::before,.switch .slider::after{content:none}
+.switch .knob{position:absolute;left:16px;top:50%;width:16px;height:16px;border-radius:50%;background:#8b92a8;box-shadow:none;transform:translate(-50%,-50%);transition:left .3s cubic-bezier(.2,0,0,1),width .25s cubic-bezier(.2,0,0,1),height .25s cubic-bezier(.2,0,0,1),background-color .25s ease}
+.switch .knob::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;background:var(--accent,#4da3ff);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.55 18 3.85 12.3l1.42-1.42 4.28 4.28 9.18-9.17 1.42 1.41z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.55 18 3.85 12.3l1.42-1.42 4.28 4.28 9.18-9.17 1.42 1.41z'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0;transform:translate(-50%,-50%) scale(.4);transition:opacity .2s ease,transform .3s cubic-bezier(.2,0,0,1)}
+.switch input:checked + .slider{background:var(--accent,#4da3ff);box-shadow:inset 0 0 0 2px var(--accent,#4da3ff)}
+.switch input:checked + .slider .knob{left:36px;width:24px;height:24px;background:#fff;transform:translate(-50%,-50%)}
+.switch input:checked + .slider .knob::after{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.switch:active input + .slider .knob,.row:active .switch input + .slider .knob{width:28px;height:28px}
+.switch input:disabled + .slider{opacity:.38}
+.switch input:focus-visible + .slider{outline:2px solid var(--accent,#4da3ff);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.switch .slider,.switch .knob,.switch .knob::after{transition:none}}

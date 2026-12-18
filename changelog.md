@@ -1,21 +1,45 @@
-> Release Date: 14/12/2026
+> Release Date: 18/12/2026
 
 >
-- Full rebase over previous build 
 
-- Updated built-in Tricky Store and fixed bootloops on some ROMs caused by it.
+> This update includes quite a lot of changes, almost every file is updated so I'm keeping the changelog limited to the major additions and improvements rather than listing every small fix. For the complete list of changes, check the commit history.
 
-- Added support for spoofing attestation props.
+## Main changes:
 
-- Switched to github pixel prop downloader
+- Updated resetprop-rs, fixed some detection loopholes.
 
-- Reworked several parts of PIF with a bunch of fixes and improvements.
+- Updated built-in Tricky Store.
 
-- Added an option to reset the current PIF configuration.
+- Added built-in ad blocker with multiple blocklists, custom exclusions and import/export support.
 
-- Fixed conflicts between the built-in host blocker and some third-party ad-blocking modules.
+- Added Android ID changer with custom and random ID options.
 
-- Dropped support for `custom.pif.prop`, `custom.pif.json`, `pif.prop`, and `pif.json`. These legacy configuration formats are no longer supported.
+- Added Bootloop Saver to disable modules during bootloops.
+
+- Added PIF configuration import/export with preview.
+
+- Added KernelSU hot installation (install/update without rebooting).
+
+- Updated Hide My Files backend with undo support and better error handling.
+
+- Updated AutoPilot to update keybox and fingerprint by default.
+
+- Added Pixel 6a props and dropped support for previous module versions.
+
+- Updated security patch handling using `SECURITY_PATCH` from `integrity.box.prop`. Default security patch date is `2026-12-05`.
+
+- Redesigned WebUI, including Settings, ROM Spoofing and Diagnostics.
+
+- Added tab swipe support, animation toggle and Material 3 Expressive styling.
+
+- Updated translations and fixed various shell script issues.
+
+## Note: 
+- Make sure to install a meta module such as hybridmount (ksu) or mountify (apatch) is you want to use built-in ad blocker. [Magisk users don't need this.]
+
+
+
+
 
 
 #

@@ -1,4 +1,29 @@
 <!DOCTYPE html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -1024,8 +1049,8 @@ body {
 const SIZE_LIMIT_MB = 512;
 
 const BASE="/data/adb/Vault/.hidefiles";
-const LOG="/data/adb/Vault/webui.log";
-const VAULT="/data/adb/Vault";
+const HIDE_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/hidefiles.sh";
+let lastErrors = {};
 
 let PREDEFINED={
   MT2:"/sdcard/MT2",Log:"/sdcard/MeowLog",TWRP:"/sdcard/TWRP",Fox:"/sdcard/Fox",JQ:"/data/local/tmp/jq_extract",
@@ -1271,6 +1296,7 @@ async function render(){
               <span>Size: ${size}</span>
               ${large?`<span class="meta-badge warn"><span class="material-icons" style="font-size:11px">block</span>Too big to move</span>`:""}
               ${recovery?`<span class="meta-badge danger"><span class="material-icons" style="font-size:11px">build</span>Remove it from recovery</span>`:""}
+              ${lastErrors[k]?`<span class="meta-badge danger"><span class="material-icons" style="font-size:11px">error</span><span class="i18n-skip">${escHtml(lastErrors[k])}</span></span>`:""}
             </div>
           </div>
         </div>
@@ -1337,54 +1363,53 @@ async function render(){
   updateCounts(true);
 }
 
+function escHtml(v){ return String(v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]); }
+
+function shq(v){ return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
+
+function parseResults(out){
+  const res = { ok:0, fail:[], restored:0 };
+  String(out||"").split("\n").forEach(line => {
+    const parts = line.trim().split("|");
+    if(parts[0] === "OK") res.ok++;
+    else if(parts[0] === "FAIL") res.fail.push({ path:parts[1], msg:parts.slice(2).join("|") });
+    else if(parts[0] === "RESULT"){ res.restored = parseInt(parts[1], 10) || 0; }
+  });
+  return res;
+}
+
 async function runCleaner(){
-  const keys = Object.keys(TARGETS);
-  let done = 0;
+  const items = [...document.querySelectorAll(".item")].filter(el => el.querySelector(".check-btn.active"));
+  if(!items.length){ popup("No items selected", true); return; }
   const bar = document.getElementById("progressFill");
-  await sh(`mkdir -p ${BASE}/.unhide ${VAULT}; echo "[$(date)] RUN" >> ${LOG}`);
-  for (const k of keys){
-    const p = TARGETS[k];
-    const conf = `${BASE}/${k}.conf`;
-    await sh(`
-      if [ ! -f "${conf}" ]; then echo "[SKIP] ${p} (no config)" >> ${LOG};
-      else . "${conf}";
-        if [ "$ENABLED" != "1" ]; then echo "[SKIP] ${p} (disabled)" >> ${LOG};
-        elif [ ! -e "${p}" ]; then echo "[SKIP] ${p} (missing)" >> ${LOG};
-        else TS=$(date +%s);
-          if [ -d "${p}" ]; then [ -z "$(ls -A "${p}" 2>/dev/null)" ] && EMPTY=1 || EMPTY=0;
-          else [ ! -s "${p}" ] && EMPTY=1 || EMPTY=0; fi;
-          if [ "$EMPTY" = "1" ]; then
-            mv "${p}" "${BASE}/.unhide/$(basename "${p}").$TS";
-            echo "mv \"${BASE}/.unhide/$(basename "${p}").$TS\" \"${p}\"" >> ${BASE}/last_action.sh;
-            echo "[EMPTY] ${p}" >> ${LOG};
-          else
-            if [ "$MODE" = "move" ]; then
-              dst="${VAULT}/$(basename "${p}")"; [ -e "$dst" ] && dst="$dst.$TS"; mv "${p}" "$dst";
-              echo "mv \"$dst\" \"${p}\"" >> ${BASE}/last_action.sh;
-              echo "[MOVE] ${p} -> Vault" >> ${LOG};
-            else
-              newname=$(tr -dc a-zA-Z0-9 </dev/urandom | head -c12)
-              mv "${p}" "${p}.$newname";
-              echo "mv \"${p}.$newname\" \"${p}\"" >> ${BASE}/last_action.sh;
-              echo "[RENAME] ${p}" >> ${LOG};
-            fi
-          fi
-        fi
-      fi
-    `);
+  let done = 0, ok = 0;
+  lastErrors = {};
+  for (const el of items){
+    const k = el.dataset.key;
+    const mode = el.dataset.mode === "move" && el.dataset.large !== "1" ? "move" : "rename";
+    const r = parseResults(await sh(`sh ${HIDE_SCRIPT} hide ${shq(TARGETS[k])} ${mode}`));
+    ok += r.ok;
+    if(r.fail.length) lastErrors[k] = r.fail[0].msg;
     done++;
-    bar.style.width = Math.round(done / keys.length * 100) + "%";
+    bar.style.width = Math.round(done / items.length * 100) + "%";
   }
-  render();
-  popup("Hide completed");
+  await render();
+  const failed = Object.keys(lastErrors).length;
+  if(failed) popup("Some items could not be hidden", true);
+  else popup(ok ? "Hide completed" : "Nothing was hidden");
 }
 
 async function unhide(){
-  await sh(`[ -f ${BASE}/last_action.sh ] && sh ${BASE}/last_action.sh`);
-  await sh(`echo "[$(date)] UNHIDE" >> "${LOG}"`);
+  const r = parseResults(await sh(`sh ${HIDE_SCRIPT} unhide`));
+  lastErrors = {};
+  r.fail.forEach(f => {
+    const k = Object.keys(TARGETS).find(key => TARGETS[key] === f.path);
+    if(k) lastErrors[k] = f.msg;
+  });
   document.getElementById("progressFill").style.width="0%";
-  render();
-  popup("Unhide completed!");
+  await render();
+  if(r.fail.length) popup("Some items could not be restored", true);
+  else popup(r.restored ? "Unhide completed!" : "Nothing to restore");
 }
 
 function openInfo(){ document.getElementById("infoModal").classList.add("show"); }

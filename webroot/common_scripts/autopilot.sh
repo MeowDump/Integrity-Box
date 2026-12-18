@@ -1,4 +1,27 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
 
 CHECK_INTERVAL=1800
 NETWORK_WAIT=10
@@ -142,40 +165,16 @@ http_get_to_file() {
 
 
 report_optins() {
-    action_flag="$BOX_BRAIN/auto-action"
-    key_flag="$BOX_BRAIN/auto-key"
     action_script="$MODPATH/action.sh"
-    key_script="$MODPATH/webroot/common_scripts/key.sh"
-    failures=0
-
-    if [ -e "$action_flag" ]; then
-        ap_log "Opt-in detected: auto-action exists"
-        if [ -f "$action_script" ]; then
-            ap_log "Updating configuration via auto action"
-            sh "$action_script"; action_rc=$?
-            if [ "$action_rc" -eq 0 ]; then ap_log "auto-action completed successfully"; else ap_log "ERROR: auto-action failed rc=$action_rc"; failures=$((failures + 1)); fi
-        else
-            ap_log "ERROR: action.sh missing; auto-action opt-in cannot be fulfilled"
-            failures=$((failures + 1))
-        fi
-    else
-        ap_log "auto-action opt-in absent"
+    if [ ! -f "$action_script" ]; then
+        ap_log "ERROR: action.sh missing; PIF and keybox update cannot run"
+        return 1
     fi
-
-    if [ -e "$key_flag" ]; then
-        ap_log "Opt-in detected: auto-key exists"
-        if [ -f "$key_script" ]; then
-            ap_log "Updating Key"
-            sh "$key_script"; key_rc=$?
-            if [ "$key_rc" -eq 0 ]; then ap_log "auto-key completed successfully"; else ap_log "ERROR: auto-key failed rc=$key_rc"; failures=$((failures + 1)); fi
-        else
-            ap_log "ERROR: key.sh missing; auto-key opt-in cannot be fulfilled"
-            failures=$((failures + 1))
-        fi
-    else
-        ap_log "auto-key opt-in absent"
-    fi
-    [ "$failures" -eq 0 ]
+    ap_log "Updating PIF and keybox via action.sh"
+    sh "$action_script"; action_rc=$?
+    if [ "$action_rc" -eq 0 ]; then ap_log "PIF and keybox update completed successfully"; return 0; fi
+    ap_log "ERROR: PIF and keybox update failed rc=$action_rc"
+    return 1
 }
 
 get_remote_highest() {

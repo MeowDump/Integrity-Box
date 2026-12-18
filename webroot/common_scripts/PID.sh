@@ -1,9 +1,30 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
 
-LOG="/data/adb/Box-Brain/PID.log"
-AUTOPILOT_FLAG="/data/adb/Box-Brain/autopilot"
+LOG="/data/adb/Box-Brain/AutoPilot/kill.log"
 AUTOPILOT_PID="/data/adb/Box-Brain/AutoPilot/emergency-monitor.lock/pid"
-TRICKYBOX_PID="/data/adb/Box-Brain/TrickyBox/.service.lock/pid"
 
 mkdir -p "${LOG%/*}"
 
@@ -13,10 +34,9 @@ log() {
 
 kill_process() {
     PID_FILE="$1"
-    PROCESS_NAME="$2"
 
     if [ ! -f "$PID_FILE" ]; then
-        log "[INFO] $PROCESS_NAME PID file not found: $PID_FILE"
+        log "[INFO] AutoPilot PID file not found: $PID_FILE"
         return 1
     fi
 
@@ -30,41 +50,30 @@ kill_process() {
     esac
 
     if ! kill -0 "$PID" 2>/dev/null; then
-        log "[INFO] $PROCESS_NAME process $PID is not running."
+        log "[INFO] AutoPilot process $PID is not running."
         return 1
     fi
 
-    log "[INFO] Attempting to kill $PROCESS_NAME process $PID."
+    log "[INFO] Attempting to kill AutoPilot process $PID."
 
     if kill -9 "$PID" 2>/dev/null; then
         sleep 1
 
         if kill -0 "$PID" 2>/dev/null; then
-            log "[WARNING] $PROCESS_NAME process $PID is still running."
+            log "[WARNING] AutoPilot process $PID is still running."
         else
-            log "[SUCCESS] $PROCESS_NAME process $PID killed successfully."
+            log "[SUCCESS] AutoPilot process $PID killed successfully."
         fi
     else
-        log "[ERROR] Failed to kill $PROCESS_NAME process $PID."
+        log "[ERROR] Failed to kill AutoPilot process $PID."
         return 1
     fi
 }
 
-# AutoPilot disabled: kill AutoPilot process and exit
-if [ ! -f "$AUTOPILOT_FLAG" ]; then
-    log "[INFO] AutoPilot flag is absent. Managing AutoPilot PID."
+log "•••••••••••••••• PID.sh started ••••••••••••••••"
+log "[INFO] Managing AutoPilot."
 
-    kill_process "$AUTOPILOT_PID" "AutoPilot"
+kill_process "$AUTOPILOT_PID"
 
-    log "[INFO] Exiting."
-    exit 0
-fi
-
-# AutoPilot enabled: skip AutoPilot PID and manage TrickyBox
-log "[INFO] AutoPilot is enabled. Skipping AutoPilot PID."
-log "[INFO] Managing TrickyBox PID."
-
-kill_process "$TRICKYBOX_PID" "TrickyBox"
-
-log "[INFO] Exiting."
-exit 0
+log "•••••••••••••••• PID.sh finished ••••••••••••••••"
+log " "

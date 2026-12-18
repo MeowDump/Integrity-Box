@@ -1,1106 +1,304 @@
 <!doctype html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<title>GMS Spoofing Manager</title>
-<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-
+<title>ROM Spoofing</title>
 <style>
 :root{
-  --bg:#1f2233;
-  --surface:#25283a;
-  --surface-2:#2b2f42;
-  --surface-3:#303449;
-  --border:#ffffff10;
-  --border-strong:#ffffff18;
-  --blue:#1592FF;
-  --blue-soft:#1592FF18;
-  --blue-border:#1592FF42;
-  --green:#30d158;
-  --red:#ff453a;
-  --text:#e6e6e6;
-  --secondary:#a9afc0;
-  --muted:#737a8e;
-  --overlay:#000000a8;
-  --radius:18px;
+  --bg:#1f2233;--surface:#232637;--surface-2:#2b2e42;--surface-3:#34384f;
+  --fg:#e6e6e6;--fg-dim:#b8bbcc;--fg-faint:#858ba8;
+  --accent:#4da3ff;--accent-soft:rgba(77,163,255,.12);--accent-border:rgba(77,163,255,.30);
+  --good:#4bd6a0;--good-soft:rgba(75,214,160,.14);
+  --bad:#ff7180;--bad-soft:rgba(255,113,128,.14);
+  --border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.12)
 }
-
-*{
-  box-sizing:border-box;
-  -webkit-tap-highlight-color:transparent;
-}
-
-html,
-body{
-  margin:0;
-  width:100%;
-  min-height:100%;
-  min-height:100dvh;
-}
-
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  overflow-x:hidden;
-}
-
-button{
-  font:inherit;
-}
-
-.app{
-  width:100%;
-  max-width:480px;
-  margin:0 auto;
-  padding:18px 15px 28px;
-}
-
-.header{
-  display:flex;
-  align-items:center;
-  gap:13px;
-  padding:4px 3px 22px;
-}
-
-.header-icon{
-  width:46px;
-  height:46px;
-  flex:0 0 46px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:14px;
-  background:var(--blue);
-  color:#fff;
-}
-
-.header-icon .material-icons-round{
-  font-size:24px;
-}
-
-.header-content{
-  min-width:0;
-}
-
-.header-title{
-  font-size:18px;
-  line-height:1.2;
-  font-weight:750;
-  letter-spacing:-.025em;
-}
-
-.header-subtitle{
-  margin-top:4px;
-  color:var(--muted);
-  font-size:12px;
-  font-weight:500;
-}
-
-.section{
-  margin-bottom:14px;
-}
-
-.section-label{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:0 4px 8px;
-  color:var(--secondary);
-  font-size:11px;
-  font-weight:700;
-  text-transform:uppercase;
-  letter-spacing:.08em;
-}
-
-.section-label .material-icons-round{
-  color:var(--blue);
-  font-size:17px;
-}
-
-.panel{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  overflow:hidden;
-}
-
-.option{
-  position:relative;
-  width:100%;
-  min-height:76px;
-  padding:14px 15px;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  background:transparent;
-  color:var(--text);
-  border:0;
-  text-align:left;
-  cursor:pointer;
-  transition:background .16s ease;
-}
-
-.option + .option{
-  border-top:1px solid var(--border);
-}
-
-.option:active{
-  background:var(--surface-3);
-}
-
-.option-icon{
-  width:40px;
-  height:40px;
-  flex:0 0 40px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:12px;
-  background:var(--surface-2);
-  color:var(--secondary);
-  transition:.18s ease;
-}
-
-.option-icon .material-icons-round{
-  font-size:21px;
-}
-
-.option.active .option-icon{
-  background:var(--blue);
-  color:#fff;
-}
-
-.option-content{
-  flex:1;
-  min-width:0;
-}
-
-.option-title{
-  font-size:14px;
-  font-weight:650;
-  line-height:1.25;
-}
-
-.option-description{
-  margin-top:4px;
-  color:var(--muted);
-  font-size:11px;
-  line-height:1.4;
-  font-weight:500;
-}
-
-.option-check{
-  width:24px;
-  height:24px;
-  flex:0 0 24px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:var(--blue);
-  opacity:0;
-  transform:scale(.7);
-  transition:.18s ease;
-}
-
-.option.active .option-check{
-  opacity:1;
-  transform:scale(1);
-}
-
-.option.disabled-option{
-  opacity:.35;
-  pointer-events:none;
-}
-
-.info{
-  display:flex;
-  align-items:flex-start;
-  gap:11px;
-  margin:18px 2px 0;
-  padding:13px 14px;
-  border:1px solid var(--border);
-  border-radius:15px;
-  background:var(--surface);
-}
-
-.info-icon{
-  color:var(--blue);
-  flex:0 0 auto;
-  margin-top:1px;
-}
-
-.info-icon .material-icons-round{
-  font-size:18px;
-}
-
-.info-text{
-  color:var(--secondary);
-  font-size:11px;
-  line-height:1.55;
-  font-weight:500;
-}
-
-.info-text strong{
-  color:var(--text);
-  font-weight:650;
-}
-
-.footer{
-  margin-top:20px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-}
-
-.footer-text{
-  color:var(--muted);
-  font-size:10px;
-  font-weight:500;
-}
-
-.reboot-button{
-  height:43px;
-  padding:0 17px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  border:1px solid var(--blue-border);
-  border-radius:13px;
-  background:var(--blue-soft);
-  color:var(--blue);
-  font-size:12px;
-  font-weight:700;
-  cursor:pointer;
-  transition:.18s ease;
-}
-
-.reboot-button .material-icons-round{
-  font-size:19px;
-}
-
-.reboot-button:active{
-  transform:scale(.96);
-  background:#1592ff25;
-}
-
-#loader{
-  position:fixed;
-  inset:0;
-  z-index:9999;
-  display:none;
-  align-items:center;
-  justify-content:center;
-  background:var(--overlay);
-  opacity:0;
-  transition:opacity .2s ease;
-}
-
-#loader.show{
-  opacity:1;
-}
-
-.loader-box{
-  width:150px;
-  padding:20px 15px;
-  border-radius:18px;
-  background:var(--surface);
-  border:1px solid var(--border-strong);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:13px;
-}
-
-.spinner{
-  width:32px;
-  height:32px;
-  border:3px solid #ffffff12;
-  border-top-color:var(--blue);
-  border-radius:50%;
-  animation:spin .75s linear infinite;
-}
-
-.loader-text{
-  color:var(--secondary);
-  font-size:11px;
-  font-weight:600;
-}
-
-@keyframes spin{
-  to{transform:rotate(360deg)}
-}
-
-.modal-overlay{
-  position:fixed;
-  inset:0;
-  z-index:10000;
-  display:none;
-  align-items:flex-end;
-  justify-content:center;
-  padding:12px;
-  background:var(--overlay);
-  opacity:0;
-  transition:opacity .2s ease;
-}
-
-.modal-overlay.show{
-  opacity:1;
-}
-
-.modal{
-  width:100%;
-  max-width:460px;
-  padding:19px;
-  border-radius:22px;
-  background:var(--surface);
-  border:1px solid var(--border-strong);
-  transform:translateY(20px);
-  transition:transform .22s ease;
-}
-
-.modal-overlay.show .modal{
-  transform:translateY(0);
-}
-
-.modal-handle{
-  width:34px;
-  height:4px;
-  margin:-5px auto 18px;
-  border-radius:10px;
-  background:#ffffff18;
-}
-
-.modal-icon{
-  width:46px;
-  height:46px;
-  margin:0 auto 12px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:14px;
-  background:var(--blue-soft);
-  color:var(--blue);
-}
-
-.modal-icon .material-icons-round{
-  font-size:24px;
-}
-
-.modal-title{
-  text-align:center;
-  font-size:17px;
-  font-weight:750;
-}
-
-.modal-text{
-  margin:7px auto 19px;
-  max-width:330px;
-  color:var(--secondary);
-  text-align:center;
-  font-size:11px;
-  line-height:1.55;
-}
-
-.modal-buttons{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:9px;
-}
-
-.modal-btn{
-  height:44px;
-  border:1px solid var(--border);
-  border-radius:13px;
-  background:var(--surface-2);
-  color:var(--secondary);
-  font-size:12px;
-  font-weight:650;
-  cursor:pointer;
-}
-
-.modal-btn:active{
-  transform:scale(.97);
-}
-
-.modal-btn.confirm{
-  border-color:var(--blue-border);
-  background:var(--blue);
-  color:#fff;
-}
-
-.webui-popup{
-  pointer-events:none;
-}
-
-@media(max-width:360px){
-  .app{
-    padding-left:11px;
-    padding-right:11px;
-  }
-
-  .header{
-    padding-bottom:18px;
-  }
-
-  .option{
-    min-height:72px;
-    padding:12px;
-  }
-
-  .footer{
-    align-items:stretch;
-    flex-direction:column;
-  }
-
-  .reboot-button{
-    width:100%;
-  }
-
-  .footer-text{
-    text-align:center;
-  }
-}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+svg{display:block}
+.app{max-width:560px;margin:0 auto;padding:calc(74px + env(safe-area-inset-top,0px)) 15px calc(24px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.top h1{font-size:1.32rem;font-weight:800;letter-spacing:-.4px}
+.top p{margin-top:3px;font-size:.72rem;color:var(--fg-faint)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:.62rem;font-weight:800;letter-spacing:.3px;color:var(--fg-faint);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge[hidden]{display:none}
+.badge.pending{color:var(--accent);border-color:var(--accent-border);background:var(--accent-soft)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.card-head{display:flex;align-items:center;gap:12px;padding:14px 14px 12px}
+.card-icon{width:38px;height:38px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-icon svg{width:19px;height:19px}
+.card-copy{flex:1;min-width:0}
+.card-copy strong{display:block;font-size:.86rem;font-weight:700}
+.card-copy small{display:block;margin-top:2px;font-size:.66rem;color:var(--fg-faint)}
+.state{font-size:.6rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--fg-faint);white-space:nowrap}
+.state.on{color:var(--good)}
+.state.off{color:var(--bad)}
+.segments{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 14px;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.segment{height:36px;border:0;border-radius:9px;background:transparent;color:var(--fg-faint);font-size:.7rem;font-weight:750;cursor:pointer;transition:background .15s ease,color .15s ease,transform .12s ease}
+.segment:active{transform:scale(.97)}
+.segment[aria-checked="true"]{background:var(--surface-3);color:var(--fg);box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+.segment[data-value="enable"][aria-checked="true"]{background:var(--good-soft);color:var(--good)}
+.segment[data-value="disable"][aria-checked="true"]{background:var(--bad-soft);color:var(--bad)}
+.segments.busy{opacity:.55;pointer-events:none}
+.hint{padding:10px 14px 14px;font-size:.68rem;line-height:1.45;color:var(--fg-dim)}
+.note{display:flex;gap:10px;padding:12px 13px;border-radius:13px;border:1px solid var(--border);background:var(--surface);font-size:.68rem;line-height:1.5;color:var(--fg-dim);margin:4px 0 14px}
+.note svg{width:16px;height:16px;flex-shrink:0;margin-top:1px;color:var(--accent)}
+.reboot{width:100%;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg-dim);font-size:.78rem;font-weight:800;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .12s ease}
+.reboot svg{width:17px;height:17px}
+.reboot:active{transform:scale(.98)}
+.reboot.pending{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent)}
+.sheet-backdrop{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,12,24,.66);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+.sheet-backdrop.show{opacity:1;visibility:visible}
+.sheet{width:100%;max-width:560px;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));background:var(--surface);border:1px solid var(--border-strong);border-bottom:0;border-radius:20px 20px 0 0;transform:translateY(100%);transition:transform .2s ease}
+.sheet-backdrop.show .sheet{transform:none}
+.sheet-handle{width:34px;height:4px;border-radius:3px;background:var(--fg-faint);opacity:.35;margin:0 auto 14px}
+.sheet h2{font-size:1rem;font-weight:800}
+.sheet p{margin:6px 0 16px;font-size:.74rem;line-height:1.5;color:var(--fg-dim)}
+.sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet-actions button{height:44px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface-2);font-size:.76rem;font-weight:800;cursor:pointer}
+.sheet-actions .confirm{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent)}
+.webui-popup{position:fixed;top:-80px;left:50%;transform:translateX(-50%);max-width:90vw;padding:10px 17px;border-radius:10px;font-size:.76rem;font-weight:700;text-align:center;z-index:999;opacity:0;transition:top .2s ease,opacity .2s ease;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 22px rgba(0,0,0,.25)}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 </style>
 </head>
-
 <body>
-
-<div id="loader">
-  <div class="loader-box">
-    <div class="spinner"></div>
-    <div class="loader-text">Applying changes...</div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="rebootModal">
-  <div class="modal">
-
-    <div class="modal-handle"></div>
-
-    <div class="modal-icon">
-      <span class="material-icons-round">restart_alt</span>
-    </div>
-
-    <div class="modal-title">Reboot Device?</div>
-
-    <div class="modal-text">
-      A reboot is required for the spoofing configuration changes to take effect.
-    </div>
-
-    <div class="modal-buttons">
-      <button class="modal-btn" onclick="closeRebootModal()">Cancel</button>
-      <button class="modal-btn confirm" onclick="confirmReboot()">Reboot</button>
-    </div>
-
-  </div>
-</div>
-
 <main class="app">
-
-  <header class="header">
-
-    <div class="header-icon">
-      <span class="material-icons-round">verified</span>
+  <header class="top">
+    <div>
+      <h1>ROM Spoofing</h1>
+      <p>Control your custom ROM's built-in spoofing</p>
     </div>
-
-    <div class="header-content">
-      <div class="header-title">GMS Spoofing Manager</div>
-      <div class="header-subtitle">Inbuilt spoofing configuration</div>
-    </div>
-
+    <span class="badge pending" id="statusBadge" hidden>Reboot required</span>
   </header>
 
-  <section class="section">
-
-    <div class="section-label">
-      <span class="material-icons-round">apps</span>
-      Google Play Services
+  <section class="card" data-group="gms">
+    <div class="card-head">
+      <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+      <span class="card-copy"><strong>Google Play Services</strong><small>Device spoofing</small></span>
+      <span class="state" data-state>ROM default</span>
     </div>
-
-    <div class="panel" id="gmsProfiles"></div>
-
+    <div class="segments" role="radiogroup" aria-label="Google Play Services">
+      <button type="button" class="segment" role="radio" data-value="default">ROM default</button>
+      <button type="button" class="segment" role="radio" data-value="enable">Enable</button>
+      <button type="button" class="segment" role="radio" data-value="disable">Disable</button>
+    </div>
+    <p class="hint" data-hint></p>
   </section>
 
-  <section class="section">
-
-    <div class="section-label">
-      <span class="material-icons-round">shopping_bag</span>
-      Google Play Store
+  <section class="card" data-group="vending">
+    <div class="card-head">
+      <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span>
+      <span class="card-copy"><strong>Google Play Store</strong><small>Play Store spoofing</small></span>
+      <span class="state" data-state>ROM default</span>
     </div>
-
-    <div class="panel" id="vendingProfiles"></div>
-
+    <div class="segments" role="radiogroup" aria-label="Google Play Store">
+      <button type="button" class="segment" role="radio" data-value="default">ROM default</button>
+      <button type="button" class="segment" role="radio" data-value="enable">Enable</button>
+      <button type="button" class="segment" role="radio" data-value="disable">Disable</button>
+    </div>
+    <p class="hint" data-hint></p>
   </section>
 
-  <div class="info">
-
-    <div class="info-icon">
-      <span class="material-icons-round">info</span>
-    </div>
-
-    <div class="info-text">
-      These options are intended for <strong>custom ROM users</strong>.
-      Choose the desired spoofing state and reboot the device to apply the change.
-    </div>
-
+  <div class="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+    <span>These options are intended for custom ROM users. Changes take effect after a reboot.</span>
   </div>
 
-  <footer class="footer">
-
-    <button class="reboot-button" onclick="showRebootModal()">
-      <span class="material-icons-round">restart_alt</span>
-      Reboot Device
-    </button>
-
-  </footer>
-
+  <button type="button" class="reboot" id="rebootBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    <span>Reboot Device</span>
+  </button>
 </main>
+
+<div class="sheet-backdrop" id="rebootSheet" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rebootTitle">
+    <div class="sheet-handle"></div>
+    <h2 id="rebootTitle">Reboot Device?</h2>
+    <p>A reboot is required for the spoofing configuration changes to take effect.</p>
+    <div class="sheet-actions">
+      <button type="button" id="rebootCancel">Cancel</button>
+      <button type="button" class="confirm" id="rebootConfirm">Reboot</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const BASE_DIR="/data/adb/Box-Brain";
-
-const FILES={
-  enablegms:`${BASE_DIR}/enablegms`,
-  disablegms:`${BASE_DIR}/disablegms`,
-  enablevending:`${BASE_DIR}/enablevending`,
-  disablevending:`${BASE_DIR}/disablevending`
-};
-
-const COOLDOWN=1000;
-
-let lastSwitch=0;
-
-const options=[
-  {
-    id:"enablegms",
-    name:"Enable Device Spoofing",
-    icon:"apps",
-    desc:"Resume the ROM's inbuilt GMS spoofing",
-    group:"gms"
+const GROUPS={
+  gms:{
+    enable:"enablegms",disable:"disablegms",
+    hints:{
+      default:"Integrity Box leaves the ROM's inbuilt GMS spoofing unchanged.",
+      enable:"Resume the ROM's inbuilt GMS spoofing",
+      disable:"Pause the ROM's inbuilt GMS spoofing"
+    }
   },
-  {
-    id:"disablegms",
-    name:"Disable Device Spoofing",
-    icon:"apps_outage",
-    desc:"Pause the ROM's inbuilt GMS spoofing",
-    group:"gms"
-  },
-  {
-    id:"enablevending",
-    name:"Enable Play Store Spoofing",
-    icon:"shopping_bag",
-    desc:"Resume the ROM's inbuilt Play Store spoofing",
-    group:"vending"
-  },
-  {
-    id:"disablevending",
-    name:"Disable Play Store Spoofing",
-    icon:"shopping_bag",
-    desc:"Pause the ROM's inbuilt Play Store spoofing",
-    group:"vending"
+  vending:{
+    enable:"enablevending",disable:"disablevending",
+    hints:{
+      default:"Integrity Box leaves the ROM's inbuilt Play Store spoofing unchanged.",
+      enable:"Resume the ROM's inbuilt Play Store spoofing",
+      disable:"Pause the ROM's inbuilt Play Store spoofing"
+    }
   }
-];
+};
+const STATE_LABELS={default:"ROM default",enable:"Enabled",disable:"Disabled"};
+const state={values:{},initial:null,busy:false};
 
 function popup(msg,type="info"){
   try{
-    if(typeof window.toast==="function"){
-      window.toast(String(msg));
-      return;
-    }
-
-    if(
-      window.kernelsu &&
-      typeof window.kernelsu.toast==="function"
-    ){
-      window.kernelsu.toast(String(msg));
-      return;
-    }
-
-    if(
-      typeof ksu==="object" &&
-      typeof ksu.toast==="function"
-    ){
-      ksu.toast(String(msg));
-      return;
-    }
+    if(typeof window.toast==="function"){window.toast(String(msg));return}
+    if(window.kernelsu&&typeof window.kernelsu.toast==="function"){window.kernelsu.toast(String(msg));return}
+    if(typeof ksu==="object"&&typeof ksu.toast==="function"){ksu.toast(String(msg));return}
   }catch{}
-
   const n=document.createElement("div");
-
   n.className="webui-popup";
   n.textContent=msg;
-
-  const colors={
-    error:{
-      bg:"#FF453A",
-      shadow:"rgba(255,69,58,.3)"
-    },
-    success:{
-      bg:"#30D158",
-      shadow:"rgba(48,209,88,.3)"
-    },
-    info:{
-      bg:"#1592FF",
-      shadow:"rgba(21,146,255,.3)"
-    }
-  };
-
-  const c=colors[type]||colors.info;
-
-  Object.assign(n.style,{
-    position:"fixed",
-    top:"-100px",
-    left:"50%",
-    transform:"translateX(-50%)",
-    background:c.bg,
-    color:"#fff",
-    padding:"12px 19px",
-    borderRadius:"13px",
-    fontWeight:"650",
-    fontSize:"13px",
-    zIndex:"99999",
-    boxShadow:`0 8px 24px ${c.shadow}`,
-    transition:"all .35s cubic-bezier(.32,.72,0,1)",
-    opacity:"0",
-    border:"1px solid rgba(255,255,255,.1)"
-  });
-
+  const colors={error:"#ff7180",success:"#4bd6a0",info:"#4da3ff"};
+  n.style.background=colors[type]||colors.info;
+  n.style.color=type==="success"?"#0a1f16":"#fff";
   document.body.appendChild(n);
-
-  requestAnimationFrame(()=>{
-    n.style.top="45px";
-    n.style.opacity="1";
-  });
-
-  setTimeout(()=>{
-    n.style.top="-100px";
-    n.style.opacity="0";
-
-    setTimeout(()=>{
-      n.remove();
-    },350);
-  },2600);
+  requestAnimationFrame(()=>{n.style.top="24px";n.style.opacity="1"});
+  setTimeout(()=>{n.style.top="-80px";n.style.opacity="0";setTimeout(()=>n.remove(),300)},2600);
 }
 
-function showLoader(show,text="Applying changes..."){
-  const loader=document.getElementById("loader");
-  const loaderText=loader.querySelector(".loader-text");
-
-  if(text){
-    loaderText.textContent=text;
+async function run(cmd){
+  if(window.parent&&window.parent!==window&&typeof window.parent.runShellFromIframe==="function"){
+    return String(await window.parent.runShellFromIframe(cmd)||"");
   }
-
-  if(show){
-    loader.style.display="flex";
-
-    requestAnimationFrame(()=>{
-      loader.classList.add("show");
-    });
-  }else{
-    loader.classList.remove("show");
-
-    setTimeout(()=>{
-      loader.style.display="none";
-    },200);
+  if(typeof ksu==="object"&&typeof ksu.exec==="function"){
+    return String(ksu.exec(cmd)||"");
   }
+  throw new Error("Shell bridge is unavailable");
 }
 
-function sh(cmd){
+function flagPath(name){return `"${BASE_DIR}/${name}"`}
+
+async function readState(){
+  const names=Object.values(GROUPS).flatMap(g=>[g.enable,g.disable]);
+  const out=await run(`for f in ${names.join(" ")}; do [ -f "${BASE_DIR}/$f" ] && echo "$f"; done; true`);
+  const active=out.split(/\s+/).filter(Boolean);
+  const values={},conflicts=[];
+  for(const [group,g] of Object.entries(GROUPS)){
+    const on=active.includes(g.enable),off=active.includes(g.disable);
+    if(on&&off){conflicts.push(group);values[group]="default"}
+    else values[group]=on?"enable":off?"disable":"default";
+  }
+  if(conflicts.length){
+    await run(`rm -f ${conflicts.map(c=>`${flagPath(GROUPS[c].enable)} ${flagPath(GROUPS[c].disable)}`).join(" ")}`);
+    popup("Conflicting options were reset","error");
+  }
+  return values;
+}
+
+function render(){
+  for(const [group,g] of Object.entries(GROUPS)){
+    const card=document.querySelector(`.card[data-group="${group}"]`);
+    if(!card)continue;
+    const value=state.values[group]||"default";
+    card.querySelectorAll(".segment").forEach(btn=>btn.setAttribute("aria-checked",String(btn.dataset.value===value)));
+    const label=card.querySelector("[data-state]");
+    label.textContent=STATE_LABELS[value];
+    label.className="state"+(value==="enable"?" on":value==="disable"?" off":"");
+    card.querySelector("[data-hint]").textContent=g.hints[value];
+  }
+  const changed=state.initial&&Object.keys(GROUPS).some(k=>state.values[k]!==state.initial[k]);
+  const badge=document.getElementById("statusBadge");
+  badge.hidden=!changed;
+  document.getElementById("rebootBtn").classList.toggle("pending",!!changed);
+}
+
+async function setGroup(group,value){
+  if(state.busy||state.values[group]===value)return;
+  const g=GROUPS[group];
+  const segments=document.querySelector(`.card[data-group="${group}"] .segments`);
+  state.busy=true;
+  segments.classList.add("busy");
+  const target=value==="enable"?g.enable:value==="disable"?g.disable:"";
   try{
-    return ksu.exec(cmd);
-  }catch{
-    return "";
+    await run(`mkdir -p "${BASE_DIR}" && rm -f ${flagPath(g.enable)} ${flagPath(g.disable)}${target?` && touch ${flagPath(target)} && chmod 0644 ${flagPath(target)}`:""}`);
+    state.values=await readState();
+    popup(state.values[group]===value?"Reboot to apply changes":"Failed to apply changes",state.values[group]===value?"success":"error");
+  }catch(e){
+    popup("Failed to apply changes","error");
+    try{state.values=await readState()}catch{}
+  }finally{
+    state.busy=false;
+    segments.classList.remove("busy");
+    render();
   }
 }
 
-async function getActiveFiles(){
-  const active=[];
-
-  for(const key in FILES){
-    const exists=
-      sh(`test -f "${FILES[key]}" && echo yes`).trim()==="yes";
-
-    if(exists){
-      active.push(key);
-    }
-  }
-
-  return active;
+function openSheet(show){
+  const sheet=document.getElementById("rebootSheet");
+  sheet.classList.toggle("show",show);
+  sheet.setAttribute("aria-hidden",String(!show));
 }
 
-async function validateFiles(){
-  const active=await getActiveFiles();
-
-  if(active.length>2){
-    showLoader(true,"Resetting configuration...");
-
-    for(const key in FILES){
-      sh(`rm -f "${FILES[key]}"`);
-    }
-
-    popup(
-      "Too many options selected. All settings cleared.",
-      "error"
-    );
-
-    showLoader(false);
-
-    return [];
-  }
-
-  return active;
+async function reboot(){
+  openSheet(false);
+  popup("Rebooting device...","info");
+  try{await run("reboot")}catch{popup("Reboot command failed","error")}
 }
 
-function getConflictingOptions(activeFiles,optionId){
-  const conflicts=[];
+document.querySelectorAll(".card").forEach(card=>{
+  card.querySelectorAll(".segment").forEach(btn=>btn.addEventListener("click",()=>setGroup(card.dataset.group,btn.dataset.value)));
+});
+document.getElementById("rebootBtn").addEventListener("click",()=>openSheet(true));
+document.getElementById("rebootCancel").addEventListener("click",()=>openSheet(false));
+document.getElementById("rebootConfirm").addEventListener("click",reboot);
+document.getElementById("rebootSheet").addEventListener("click",e=>{if(e.target.id==="rebootSheet")openSheet(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")openSheet(false)});
 
-  const option=options.find(
-    o=>o.id===optionId
-  );
-
-  if(!option){
-    return conflicts;
+(async()=>{
+  try{
+    state.values=await readState();
+    state.initial={...state.values};
+  }catch(e){
+    popup("Could not read spoofing configuration","error");
   }
-
-  for(const active of activeFiles){
-
-    const activeOption=options.find(
-      o=>o.id===active
-    );
-
-    if(
-      activeOption &&
-      activeOption.group===option.group &&
-      active!==optionId
-    ){
-      conflicts.push(active);
-    }
-  }
-
-  return conflicts;
-}
-
-async function toggleOption(optionId){
-
-  if(Date.now()-lastSwitch<COOLDOWN){
-    popup(
-      "Please wait before switching again",
-      "error"
-    );
-
-    return;
-  }
-
-  lastSwitch=Date.now();
-
-  const activeFiles=await getActiveFiles();
-
-  const isCurrentlyActive=
-    activeFiles.includes(optionId);
-
-  if(!isCurrentlyActive){
-
-    const conflicts=
-      getConflictingOptions(
-        activeFiles,
-        optionId
-      );
-
-    if(conflicts.length>0){
-      popup(
-        "Cannot select the opposite option. Deselect it first.",
-        "error"
-      );
-
-      return;
-    }
-
-    if(activeFiles.length>=2){
-      popup(
-        "Maximum 2 options allowed. Deselect one first.",
-        "error"
-      );
-
-      return;
-    }
-  }
-
-  const selected=options.find(
-    o=>o.id===optionId
-  );
-
-  showLoader(
-    true,
-    isCurrentlyActive
-      ?"Disabling..."
-      :"Enabling..."
-  );
-
-  popup(
-    `${isCurrentlyActive?"👎":"👍"} ${selected.name}...`,
-    "info"
-  );
-
-  requestAnimationFrame(()=>{
-    setTimeout(()=>{
-
-      try{
-
-        if(isCurrentlyActive){
-
-          sh(`rm -f "${FILES[optionId]}"`);
-
-          popup(
-            "Reboot to apply changes",
-            "success"
-          );
-
-        }else{
-
-          sh(
-            `touch "${FILES[optionId]}" && chmod 0644 "${FILES[optionId]}"`
-          );
-
-          popup(
-            "Reboot to apply changes",
-            "success"
-          );
-        }
-
-      }catch(e){
-
-        popup(
-          "Failed to apply changes",
-          "error"
-        );
-      }
-
-      showLoader(false);
-      render();
-
-    },0);
-  });
-}
-
-function createOption(option,isActive,isDisabled){
-
-  const button=document.createElement("button");
-
-  button.type="button";
-
-  button.className=
-    "option"+
-    (isActive?" active":"")+
-    (isDisabled?" disabled-option":"");
-
-  button.innerHTML=`
-    <div class="option-icon">
-      <span class="material-icons-round">
-        ${option.icon}
-      </span>
-    </div>
-
-    <div class="option-content">
-
-      <div class="option-title">
-        ${option.name}
-      </div>
-
-      <div class="option-description">
-        ${option.desc}
-      </div>
-
-    </div>
-
-    <div class="option-check">
-      <span class="material-icons-round">
-        check_circle
-      </span>
-    </div>
-  `;
-
-  if(!isDisabled){
-    button.addEventListener(
-      "click",
-      ()=>toggleOption(option.id)
-    );
-  }
-
-  return button;
-}
-
-async function render(){
-
-  await validateFiles();
-
-  const activeFiles=await getActiveFiles();
-
-  const gmsRoot=
-    document.getElementById("gmsProfiles");
-
-  const vendingRoot=
-    document.getElementById("vendingProfiles");
-
-  gmsRoot.innerHTML="";
-  vendingRoot.innerHTML="";
-
-  options.forEach(option=>{
-
-    const isActive=
-      activeFiles.includes(option.id);
-
-    const conflicts=
-      getConflictingOptions(
-        activeFiles,
-        option.id
-      );
-
-    const isDisabled=
-      !isActive &&
-      conflicts.length>0;
-
-    const element=
-      createOption(
-        option,
-        isActive,
-        isDisabled
-      );
-
-    if(option.group==="gms"){
-      gmsRoot.appendChild(element);
-    }else{
-      vendingRoot.appendChild(element);
-    }
-
-  });
-}
-
-function showRebootModal(){
-  document
-    .getElementById("rebootModal")
-    .style.display="flex";
-
-  requestAnimationFrame(()=>{
-    document
-      .getElementById("rebootModal")
-      .classList.add("show");
-  });
-}
-
-function closeRebootModal(){
-
-  const modal=
-    document.getElementById("rebootModal");
-
-  modal.classList.remove("show");
-
-  setTimeout(()=>{
-    modal.style.display="none";
-  },200);
-}
-
-function confirmReboot(){
-
-  closeRebootModal();
-
-  showLoader(
-    true,
-    "Rebooting..."
-  );
-
-  popup(
-    "Rebooting device...",
-    "info"
-  );
-
-  requestAnimationFrame(()=>{
-
-    setTimeout(()=>{
-
-      try{
-
-        sh("reboot");
-
-      }catch(e){
-
-        popup(
-          "Reboot command failed",
-          "error"
-        );
-
-        showLoader(false);
-      }
-
-    },1000);
-  });
-}
-
-document
-  .getElementById("rebootModal")
-  .addEventListener(
-    "click",
-    event=>{
-
-      if(
-        event.target.id==="rebootModal"
-      ){
-        closeRebootModal();
-      }
-
-    }
-  );
-
-document.addEventListener(
-  "keydown",
-  event=>{
-
-    if(event.key==="Escape"){
-      closeRebootModal();
-    }
-
-  }
-);
-
-document.addEventListener(
-  "DOMContentLoaded",
-  render
-);
-</script>
-
-<script src="../TRANSLATIONS/meow.js"></script>
-
-<script>
-(function(){
-
-  var lang=
-    localStorage.getItem("ibLang")||"en";
-
-  if(lang!=="en"){
-
-    var s=
-      document.createElement("script");
-
-    s.src=
-      "../TRANSLATIONS/"+lang+".js";
-
-    s.onload=function(){
-
-      if(window.i18nBoot){
-        window.i18nBoot();
-      }
-
-    };
-
-    document.head.appendChild(s);
-  }
-
+  render();
 })();
 </script>
-
+<script src="../TRANSLATIONS/meow.js"></script>
+<script>
+(function(){
+  var lang=localStorage.getItem("ibLang")||"en";
+  if(lang!=="en"){
+    var s=document.createElement("script");
+    s.src="../TRANSLATIONS/"+lang+".js";
+    s.onload=function(){if(window.i18nBoot)window.i18nBoot()};
+    document.head.appendChild(s);
+  }
+})();
+</script>
 </body>
 </html>

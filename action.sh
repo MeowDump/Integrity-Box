@@ -1,4 +1,27 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
 
 MODPATH="${0%/*}"
 . $MODPATH/common_func.sh
@@ -26,6 +49,8 @@ sh "$SCRIPT_DIR/status.sh" || true
 sh "$MODPATH/pixelprop.sh" || true
 sh "$SCRIPT_DIR/cleanup.sh" >/dev/null 2>&1
 
+handle_security_patch
+
 if [ -d "/data/adb/modules/teesim" ]; then
     sh "$SCRIPT_DIR/teesim.sh" || true
 fi
@@ -34,10 +59,15 @@ if [ -d "/data/adb/modules/oh_my_keymint" ]; then
     sh "$SCRIPT_DIR/keymint.sh" || true
 fi
 
-handle_security_patch
+update_module_description
 sync_magisk_denylist
 restart_google_services
-update_module_description
+
+if [ -f "$BOX/adblock" ]; then
+    sh "$SCRIPT_DIR/adblock.sh" refresh 2>&1 | while IFS= read -r line; do
+        case "$line" in RESULT\|*) ;; *) echo "$line" ;; esac
+    done
+fi
 
 echo " "
 echo " "

@@ -1,4 +1,29 @@
 <!DOCTYPE html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -18,7 +43,7 @@
  --transition:0.3s;
  --success:#4dff88;
  --danger:#ff4d4d;
- --warning:#ffaa4d;
+ --warning:#4da3ff;
  --text2:#9aa3ff;
 }
 *{box-sizing:border-box}
@@ -209,7 +234,7 @@ h1 .material-icons{
 }
 .warning-line{
  margin:0 0 20px 0;padding:14px 16px;border-radius:14px;
- background:linear-gradient(135deg,rgba(255,77,77,0.12),rgba(255,170,77,0.06));
+ background:linear-gradient(135deg,rgba(255,77,77,0.12),rgba(255,77,77,0.04));
  border:1px solid rgba(255,77,77,0.2);
  color:#ffb3b3;font-weight:600;font-size:13px;
  display:none;align-items:center;gap:10px;
@@ -471,6 +496,26 @@ h1 .material-icons{
 .confirm-btn.danger{background:var(--danger);color:white;border-color:transparent;}
 .confirm-btn.danger:hover{filter:brightness(1.08);}
 @media(max-width:420px){.confirm-card{padding:19px}.confirm-actions{flex-direction:column-reverse}.confirm-btn{width:100%;}}
+.reset-config-card{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 18px;padding:20px 16px;
+ border:1px solid rgba(21,146,255,.32);border-radius:18px;
+ background:rgba(35,38,55,.92);
+ box-shadow:0 8px 22px rgba(0,0,0,.16);color:var(--fg);text-align:center;
+ font:inherit;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.reset-config-card:hover{border-color:rgba(21,146,255,.65);background:rgba(35,38,55,.98);}
+.reset-config-card:active{transform:scale(.985)}
+.reset-config-card:disabled{opacity:.58;cursor:default;transform:none}
+.reset-config-icon{width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(239,68,68,.13);color:#ff626b;}
+.reset-config-icon .material-icons{font-size:23px}
+.reset-config-content{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}
+.reset-config-title{font-size:14px;font-weight:700;color:var(--fg);margin-bottom:4px;text-align:center}
+.reset-config-description{font-size:11px;line-height:1.45;color:var(--text2);text-align:center;max-width:340px}
+.reset-config-arrow{display:none}
+.reset-confirm-card{border-color:rgba(21,146,255,.3)}
+.reset-confirm-icon{background:rgba(239,68,68,.13);color:#ff626b}
+.reset-confirm-btn.proceed{background:#e54852;color:#fff;border-color:transparent}
+.reset-confirm-btn.proceed:hover{background:#f0525c;filter:none}
 @media(max-width:420px){
  .card{width:100%;padding:22px}
  .row{padding:14px}
@@ -655,7 +700,42 @@ body{align-items:flex-start;padding:clamp(12px,3vw,24px)}
 .device-config-indicator.unknown{opacity:.7}
 @media(prefers-reduced-motion:reduce){.collapse-chevron{transition:none}}
 
+.config-transfer{position:relative;z-index:2;margin:0 0 18px;padding:16px;border:1px solid rgba(77,163,255,.22);border-radius:18px;background:rgba(35,38,55,.92)}
+.config-transfer-head{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--fg)}
+.config-transfer-head .material-icons{font-size:19px;color:var(--accent)}
+.config-transfer-note{margin:6px 0 12px;font-size:11px;line-height:1.5;color:var(--text2)}
+.config-transfer-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.config-transfer-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:13px;border:1px solid rgba(77,163,255,.3);background:rgba(77,163,255,.1);color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .15s ease,background .15s ease}
+.config-transfer-btn:active{transform:scale(.97)}
+.config-transfer-btn:disabled{opacity:.5;cursor:wait}
+.config-transfer-btn .material-icons{font-size:19px}
+.config-format{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.config-format-label{font-size:12px;color:var(--text2)}
+.config-format-options{display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.config-format-option{min-width:58px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--text2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.config-format-option[aria-checked="true"]{background:rgba(77,163,255,.18);color:var(--accent)}
+.config-transfer-status{margin-top:10px;font-size:11px;line-height:1.45;color:var(--text2);overflow-wrap:anywhere}
+.config-transfer-status:empty{display:none}
+.import-preview-card{max-width:440px;max-height:88vh;overflow-y:auto;background:#232637;border-color:rgba(77,163,255,.3)}
+.import-preview-card .confirm-icon{background:rgba(77,163,255,.13);color:var(--accent)}
+.import-preview-file{margin:-4px 0 12px;font-size:11px;color:var(--text2);overflow-wrap:anywhere}
+.import-preview-fields{display:flex;flex-direction:column;margin:0 0 12px;border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden}
+.import-preview-field{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-top:1px solid rgba(255,255,255,.05)}
+.import-preview-field:first-child{border-top:0}
+.import-preview-key{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--accent)}
+.import-preview-value{font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--fg);overflow-wrap:anywhere;user-select:text}
+.import-preview-raw-toggle{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.import-preview-raw-toggle .material-icons{font-size:18px;transition:transform .2s ease}
+.import-preview-raw-toggle[aria-expanded="true"] .material-icons{transform:rotate(180deg)}
+.import-preview-raw{max-height:34vh;margin:0 0 12px;padding:12px;overflow:auto;white-space:pre;border-radius:13px;background:rgba(0,0,0,.25);border:1px solid rgba(77,163,255,.18);color:var(--text2);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:text}
+.import-preview-raw[hidden]{display:none}
+.import-preview-note{margin:0 0 16px;padding:10px 12px;border-radius:12px;background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.2);font-size:12px;line-height:1.5;color:var(--text2)}
+.confirm-btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.import-preview-card .confirm-actions{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px 22px;background:#232637}
+@media(max-width:420px){.import-preview-card .confirm-actions{bottom:-19px;margin:0 -19px -19px;padding:12px 19px 19px}}
+.confirm-btn.primary:disabled{opacity:.6;cursor:wait}
 </style>
+<link rel="stylesheet" href="../switch.css">
 </head>
 <body>
 <div id="pixelExecutionOverlay" aria-hidden="true"><div class="pixel-execution-panel" role="alert" aria-live="assertive"><div class="pixel-execution-spinner" aria-hidden="true"></div><div class="pixel-execution-title">Generating Pixel Props</div><div class="pixel-execution-caption">Please wait while the task finishes. Do not close or interact with the UI.</div></div></div>
@@ -681,16 +761,16 @@ body{align-items:flex-start;padding:clamp(12px,3vw,24px)}
    <span id="warningText"></span>
  </div>
 
-
-
+<!--
  <div class="section-label">Pixel Canary Props</div>
  <div class="row-group pif-group pixel-canary-controls"><div class="pixel-selector-label">Choose a device from the list below.</div>
  <select id="pixelDeviceSelect" class="pixel-hidden-select" aria-hidden="true" tabindex="-1"><option value="">Select a device</option>
- <option value="bluejay">Pixel 6a (bluejay)</option><option value="panther">Pixel 7 (panther)</option><option value="cheetah">Pixel 7 Pro (cheetah)</option><option value="lynx">Pixel 7a (lynx)</option><option value="felix">Pixel Fold (felix)</option><option value="tangorpro">Pixel Tablet (tangorpro)</option><option value="shiba">Pixel 8 (shiba)</option><option value="husky">Pixel 8 Pro (husky)</option><option value="akita">Pixel 8a (akita)</option><option value="tokay">Pixel 9 (tokay)</option><option value="caiman">Pixel 9 Pro (caiman)</option><option value="komodo">Pixel 9 Pro XL (komodo)</option><option value="comet">Pixel 9 Pro Fold (comet)</option><option value="tegu">Pixel 9a (tegu)</option><option value="frankel">Pixel 10 (frankel)</option><option value="blazer">Pixel 10 Pro (blazer)</option><option value="mustang">Pixel 10 Pro XL (mustang)</option><option value="rango">Pixel 10 Pro Fold (rango)</option><option value="stallion">Pixel 10a (stallion)</option><option value="cubs">Pixel 11 (cubs)</option><option value="grizzly">Pixel 11 Pro (grizzly)</option><option value="kodiak">Pixel 11 Pro XL (kodiak)</option><option value="yogi">Pixel 11 Pro Fold (yogi)</option></select>
+ <option value="bluejay">Default (recommended)</option><option value="panther">Pixel 7 (panther)</option><option value="cheetah">Pixel 7 Pro (cheetah)</option><option value="lynx">Pixel 7a (lynx)</option><option value="felix">Pixel Fold (felix)</option><option value="tangorpro">Pixel Tablet (tangorpro)</option><option value="shiba">Pixel 8 (shiba)</option><option value="husky">Pixel 8 Pro (husky)</option><option value="akita">Pixel 8a (akita)</option><option value="tokay">Pixel 9 (tokay)</option><option value="caiman">Pixel 9 Pro (caiman)</option><option value="komodo">Pixel 9 Pro XL (komodo)</option><option value="comet">Pixel 9 Pro Fold (comet)</option><option value="tegu">Pixel 9a (tegu)</option><option value="frankel">Pixel 10 (frankel)</option><option value="blazer">Pixel 10 Pro (blazer)</option><option value="mustang">Pixel 10 Pro XL (mustang)</option><option value="rango">Pixel 10 Pro Fold (rango)</option><option value="stallion">Pixel 10a (stallion)</option><option value="cubs">Pixel 11 (cubs)</option><option value="grizzly">Pixel 11 Pro (grizzly)</option><option value="kodiak">Pixel 11 Pro XL (kodiak)</option><option value="yogi">Pixel 11 Pro Fold (yogi)</option></select>
  <button type="button" id="pixelDevicePickerTrigger" class="pixel-picker-trigger" aria-haspopup="dialog" aria-expanded="false"><span id="pixelPickerLabel">Select a device</span><span class="pixel-picker-chevron" aria-hidden="true"></span></button>
  <div id="pixel-device-picker-overlay" class="pixel-picker-overlay" aria-hidden="true"><section class="pixel-picker-panel" role="dialog" aria-modal="true" aria-label="Select Pixel device"><header class="pixel-picker-header"><button type="button" class="pixel-picker-back" aria-label="Back">‹</button><div><div class="pixel-picker-heading">Select device</div><div class="pixel-picker-caption">Choose a Pixel device</div></div></header><div class="pixel-picker-options"></div></section></div>
  <div class="pixel-device-grid" id="pixelDeviceGrid"><button type="button" class="pixel-device" data-device="bluejay"><span class="pixel-device-name">Pixel 6a</span><span class="pixel-device-code">bluejay</span></button><button type="button" class="pixel-device" data-device="panther"><span class="pixel-device-name">Pixel 7</span><span class="pixel-device-code">panther</span></button><button type="button" class="pixel-device" data-device="cheetah"><span class="pixel-device-name">Pixel 7 Pro</span><span class="pixel-device-code">cheetah</span></button><button type="button" class="pixel-device" data-device="lynx"><span class="pixel-device-name">Pixel 7a</span><span class="pixel-device-code">lynx</span></button><button type="button" class="pixel-device" data-device="felix"><span class="pixel-device-name">Pixel Fold</span><span class="pixel-device-code">felix</span></button><button type="button" class="pixel-device" data-device="tangorpro"><span class="pixel-device-name">Pixel Tablet</span><span class="pixel-device-code">tangorpro</span></button><button type="button" class="pixel-device" data-device="shiba"><span class="pixel-device-name">Pixel 8</span><span class="pixel-device-code">shiba</span></button><button type="button" class="pixel-device" data-device="husky"><span class="pixel-device-name">Pixel 8 Pro</span><span class="pixel-device-code">husky</span></button><button type="button" class="pixel-device" data-device="akita"><span class="pixel-device-name">Pixel 8a</span><span class="pixel-device-code">akita</span></button><button type="button" class="pixel-device" data-device="tokay"><span class="pixel-device-name">Pixel 9</span><span class="pixel-device-code">tokay</span></button><button type="button" class="pixel-device" data-device="caiman"><span class="pixel-device-name">Pixel 9 Pro</span><span class="pixel-device-code">caiman</span></button><button type="button" class="pixel-device" data-device="komodo"><span class="pixel-device-name">Pixel 9 Pro XL</span><span class="pixel-device-code">komodo</span></button><button type="button" class="pixel-device" data-device="comet"><span class="pixel-device-name">Pixel 9 Pro Fold</span><span class="pixel-device-code">comet</span></button><button type="button" class="pixel-device" data-device="tegu"><span class="pixel-device-name">Pixel 9a</span><span class="pixel-device-code">tegu</span></button><button type="button" class="pixel-device" data-device="frankel"><span class="pixel-device-name">Pixel 10</span><span class="pixel-device-code">frankel</span></button><button type="button" class="pixel-device" data-device="blazer"><span class="pixel-device-name">Pixel 10 Pro</span><span class="pixel-device-code">blazer</span></button><button type="button" class="pixel-device" data-device="mustang"><span class="pixel-device-name">Pixel 10 Pro XL</span><span class="pixel-device-code">mustang</span></button><button type="button" class="pixel-device" data-device="rango"><span class="pixel-device-name">Pixel 10 Pro Fold</span><span class="pixel-device-code">rango</span></button><button type="button" class="pixel-device" data-device="stallion"><span class="pixel-device-name">Pixel 10a</span><span class="pixel-device-code">stallion</span></button><button type="button" class="pixel-device" data-device="cubs"><span class="pixel-device-name">Pixel 11</span><span class="pixel-device-code">cubs</span></button><button type="button" class="pixel-device" data-device="grizzly"><span class="pixel-device-name">Pixel 11 Pro</span><span class="pixel-device-code">grizzly</span></button><button type="button" class="pixel-device" data-device="kodiak"><span class="pixel-device-name">Pixel 11 Pro XL</span><span class="pixel-device-code">kodiak</span></button><button type="button" class="pixel-device" data-device="yogi"><span class="pixel-device-name">Pixel 11 Pro Fold</span><span class="pixel-device-code">yogi</span></button></div>
- <button id="generatePixelProps" class="action-btn" type="button" disabled onclick="generatePixelProps()"><span class="material-icons">build</span><span>Generate Props</span></button><div class="pixel-recommended-note">Pixel 6a is recommended.</div><div id="pixelPropsStatus" role="status" aria-live="polite" style="display:none"></div></div>
+ <button id="generatePixelProps" class="action-btn" type="button" disabled onclick="generatePixelProps()"><span class="material-icons">build</span><span>Generate Props</span></button><div class="pixel-recommended-note">Default is recommended.</div><div id="pixelPropsStatus" role="status" aria-live="polite" style="display:none"></div></div>
+-->
 
  <div class="section-label">PIF Controls</div>
  <div id="rows" class="row-group pif-group">
@@ -735,7 +815,7 @@ body{align-items:flex-start;padding:clamp(12px,3vw,24px)}
      </label>
    </div>
 <div class="row" id="row-spoofPatch" onclick="toggle('spoofPatch')">
-     <div class="icon-wrap"><span class="material-icons">update</span></div>
+     <div class="icon-wrap"><span class="material-icons">security</span></div>
      <div class="content">
        <div class="title">Security Patch</div>
      </div>
@@ -765,9 +845,9 @@ body{align-items:flex-start;padding:clamp(12px,3vw,24px)}
      </label>
    </div>
 <div class="row" id="row-spoofVendingSdk" onclick="toggle('spoofVendingSdk')">
-     <div class="icon-wrap"><span class="material-icons">code</span></div>
+     <div class="icon-wrap"><span class="material-icons">build</span></div>
      <div class="content">
-       <div class="title">Downgrade SDK</div>
+       <div class="title">Mock API Response</div>
      </div>
      <label class="switch" onclick="event.stopPropagation()">
        <input id="spoofVendingSdk" type="checkbox">
@@ -790,12 +870,34 @@ body{align-items:flex-start;padding:clamp(12px,3vw,24px)}
    </div>
  </div>
 
-<div class="action-btn" onclick="restartServices()">
+ <div class="action-btn" onclick="restartServices()">
    <span class="material-icons">refresh</span>
    <span>Restart GMS Services</span>
  </div>
 
+ <button type="button" class="reset-config-card" id="resetConfigurationButton" onclick="openResetConfigurationConfirm()">
+   <span class="reset-config-icon"><span class="material-icons">restart_alt</span></span>
+   <span class="reset-config-content"><span class="reset-config-title">Reset Current Configuration</span><span class="reset-config-description">Restore the default Pixelify configuration. Your current configuration will be overwritten.</span></span>
+   <span class="material-icons reset-config-arrow">chevron_right</span>
+ </button>
 
+ <div class="config-transfer">
+  <div class="config-transfer-head"><span class="material-icons">swap_vert</span><span>Import / Export</span></div>
+  <p class="config-transfer-note">Import a JSON or prop file to replace the current configuration, or export the current device fields to internal storage.</p>
+  <div class="config-transfer-actions">
+   <button type="button" class="config-transfer-btn" id="importConfigButton"><span class="material-icons">file_upload</span><span>Import</span></button>
+   <button type="button" class="config-transfer-btn" id="exportConfigButton"><span class="material-icons">file_download</span><span>Export</span></button>
+  </div>
+  <div class="config-format" role="radiogroup" aria-label="Export format">
+   <span class="config-format-label">Export format</span>
+   <div class="config-format-options">
+    <button type="button" class="config-format-option" role="radio" data-format="json">JSON</button>
+    <button type="button" class="config-format-option" role="radio" data-format="prop">Prop</button>
+   </div>
+  </div>
+  <div class="config-transfer-status i18n-skip" id="configTransferStatus" aria-live="polite"></div>
+  <input type="file" id="importConfigInput" hidden>
+ </div>
 
   <div class="section-label behaviour">Customize Integrity Behaviour</div>
  <div id="behaviour-rows" class="row-group behaviour-group">
@@ -843,6 +945,28 @@ body{align-items:flex-start;padding:clamp(12px,3vw,24px)}
  </div>
 </div>
 
+<div class="confirm-overlay" id="resetConfigurationConfirmOverlay" onclick="closeResetConfigurationConfirm(event)">
+ <div class="confirm-card reset-confirm-card" role="dialog" aria-modal="true" aria-labelledby="resetConfigurationConfirmTitle" aria-describedby="resetConfigurationConfirmMessage" onclick="event.stopPropagation()">
+  <div class="confirm-icon reset-confirm-icon"><span class="material-icons">warning_amber</span></div>
+  <div class="confirm-title" id="resetConfigurationConfirmTitle">Reset current configuration?</div>
+  <div class="confirm-message" id="resetConfigurationConfirmMessage">This will replace your current integrity.box.prop with the default Pixelify configuration. Your existing settings will be overwritten. This action cannot be undone. Do you want to continue?</div>
+  <div class="confirm-actions"><button type="button" class="confirm-btn" onclick="closeResetConfigurationConfirm()">Cancel</button><button type="button" class="confirm-btn reset-confirm-btn proceed" id="confirmResetConfigurationButton" onclick="confirmResetConfiguration()">Reset configuration</button></div>
+ </div>
+</div>
+
+<div class="confirm-overlay" id="importPreviewOverlay">
+ <div class="confirm-card import-preview-card" role="dialog" aria-modal="true" aria-labelledby="importPreviewTitle">
+  <div class="confirm-icon"><span class="material-icons">fact_check</span></div>
+  <div class="confirm-title" id="importPreviewTitle">Import this configuration?</div>
+  <div class="import-preview-file i18n-skip" id="importPreviewFile"></div>
+  <div class="import-preview-fields i18n-skip" id="importPreviewFields"></div>
+  <button type="button" class="import-preview-raw-toggle" id="importPreviewRawToggle" aria-expanded="false"><span class="material-icons">expand_more</span><span>File contents</span></button>
+  <pre class="import-preview-raw i18n-skip" id="importPreviewRaw" hidden></pre>
+  <div class="import-preview-note">Importing replaces the active configuration in integrity.box.prop. Advanced settings are reset to their defaults and DroidGuard is restarted.</div>
+  <div class="confirm-actions"><button type="button" class="confirm-btn" id="importPreviewCancel">Cancel</button><button type="button" class="confirm-btn primary" id="importPreviewConfirm">Import</button></div>
+ </div>
+</div>
+
 <div id="toast" class="toast">
  <span class="material-icons">check_circle</span>
  <span id="toastText">Saved</span>
@@ -850,8 +974,8 @@ body{align-items:flex-start;padding:clamp(12px,3vw,24px)}
 
 <script>
 const PROP_CANDIDATES = [
- "/data/adb/modules/integrity-box/config.meow",
- "/data/adb/config.meow"
+ "/data/adb/modules/integrity-box/integrity.box.prop",
+ "/data/adb/integrity.box.prop"
 ];
 
 const KEYS = ["spoofBuild","spoofProps","spoofProvider","spoofSignature","spoofVendingFinger","spoofVendingSdk","spoofPatch","spoofPixel"];
@@ -873,7 +997,7 @@ const pifRows = [
  {id:"spoofProvider",icon:"dynamic_form",title:"Attestation API",sub:"Breaks Google Wallet"},
  {id:"spoofSignature",icon:"verified_user",title:"ROM Signature",sub:"OEM-signed mask"},
  {id:"spoofPatch",icon:"system_update",title:"Security Patch",sub:"Spoofs Android release and SECURITY_PATCH from the selected build profile"},
- {id:"spoofVendingSdk",icon:"key_off",title:"A12 Downgrade SDK",sub:"Use if keybox is banned"}
+ {id:"spoofVendingSdk",icon:"key_off",title:"Mock API Response",sub:"Use if keybox is banned. It wont pass integrity, but your apps will start working again."}
 ];
 
 let propFile = null;
@@ -1011,7 +1135,7 @@ async function toggle(key){
      updateVisuals(k, false);
    }
    showSdkSelector(true, '37');
-   showToast('Downgrade SDK enabled · Android 17');
+   showToast('Mock API Response enabled · Android 17');
  } else {
    await writeKey(propFile, key, newVal);
    if(key === 'spoofVendingSdk') showSdkSelector(newVal === '1', newVal === '1' ? '37' : '');
@@ -1103,11 +1227,14 @@ async function sh(cmd) {
 }
 
 async function findPropFile(){
+ let firstFound = null;
  for(const p of PROP_CANDIDATES){
    const out = await sh(`sh -c 'if [ -f "${p}" ]; then echo found; else echo missing; fi'`);
-   if(out.trim() === 'found') return p;
+   if(out.trim() !== 'found') continue;
+   if(!firstFound) firstFound = p;
+   if(await hasAdvancedSettings(p)) return p;
  }
- return null;
+ return firstFound;
 }
 
 async function checkZygisk(){
@@ -1122,7 +1249,7 @@ async function checkStopFlag(){
 
 async function hasAdvancedSettings(file){
  if(!file) return false;
- const out = await sh(`sh -c 'grep -q "^spoofProvider=" "${file}" && echo 1 || echo 0'`);
+ const out = await sh(`sh -c 'grep -Eq "^[[:space:]]*spoofProvider[[:space:]]*=" "${file}" && echo 1 || echo 0'`);
  return out.trim() === '1';
 }
 
@@ -1309,6 +1436,51 @@ async function generatePixelProps() {
   }
 }
 
+function openResetConfigurationConfirm(){
+ const overlay=document.getElementById('resetConfigurationConfirmOverlay');
+ if(overlay) overlay.classList.add('show');
+}
+
+function closeResetConfigurationConfirm(event){
+ if(event && event.target!==event.currentTarget) return;
+ const overlay=document.getElementById('resetConfigurationConfirmOverlay');
+ if(overlay) overlay.classList.remove('show');
+}
+
+async function confirmResetConfiguration(){
+ const button=document.getElementById('confirmResetConfigurationButton');
+ const cardButton=document.getElementById('resetConfigurationButton');
+ if(button?.dataset.busy==='1') return;
+ if(button){button.dataset.busy='1';button.disabled=true;button.textContent='Resetting…';}
+ if(cardButton) cardButton.disabled=true;
+ try{
+   await sh(`sh -c 'src="/data/adb/modules/integrity-box/toolkit/pixelify.prop"; dst="/data/adb/modules/integrity-box/integrity.box.prop"; [ -f "$src" ] || { echo "Default Pixelify configuration not found"; exit 1; }; cp "$src" "$dst"'`);
+   propFile=await findPropFile();
+   if(!propFile) throw new Error('Configuration file could not be located after reset');
+   showWarning('');
+   for(const key of KEYS){
+     const value=await readKey(propFile,key);
+     if(key==='spoofVendingSdk'){
+       const enabled=value!=='' && value!=='0';
+       updateVisuals(key,enabled);
+       showSdkSelector(enabled,value==='1'?'37':value);
+     }else{
+       updateVisuals(key,value==='1');
+     }
+     setDisabled(key,false);
+   }
+   await refreshDeviceConfiguration();
+   closeResetConfigurationConfirm();
+   showToast('Default configuration restored');
+ }catch(error){
+   console.error('[Reset configuration]',error);
+   showToast(error.message==='Default Pixelify configuration not found' ? error.message : 'Failed to reset configuration');
+ }finally{
+   if(button){button.dataset.busy='0';button.disabled=false;button.textContent='Reset configuration';}
+   if(cardButton) cardButton.disabled=false;
+ }
+}
+
 async function restartServices() {
   const button = document.getElementById("restartServicesButton");
 
@@ -1443,7 +1615,7 @@ function initCollapsibleSections(){
 async function refreshDeviceConfiguration(){
  const indicator=document.getElementById('deviceConfigIndicator');if(!indicator)return;
  try{
-  const file='/data/adb/modules/integrity-box/config.meow';
+  const file='/data/adb/modules/integrity-box/integrity.box.prop';
   const model=await sh(`sh -c 'if [ -f "${file}" ]; then grep -m1 "^MODEL=" "${file}" | cut -d"=" -f2-; fi'`);
   const value=(model||'').trim();
   indicator.classList.toggle('unknown',!value);
@@ -1454,7 +1626,263 @@ async function refreshDeviceConfiguration(){
  }
 }
 
+const CONFIG_FILE="/data/adb/modules/integrity-box/integrity.box.prop";
+const BUILD_FIELDS=["MANUFACTURER","MODEL","FINGERPRINT","BRAND","PRODUCT","DEVICE","RELEASE","ID","INCREMENTAL","TYPE","TAGS","SECURITY_PATCH","DEVICE_INITIAL_SDK_INT"];
+const DEFAULT_CONFIGURATION=["# Configuration","spoofBuild=1","spoofProps=1","spoofApps=1","spoofPixel=1","spoofPhotos=1","spoofPatch=1","spoofProvider=0","spoofSignature=0","spoofVendingFinger=1","spoofVendingSdk=0","verboseLogs=0"];
+const EXPORT_PATHS={json:"/sdcard/IntegrityBox_config.json",prop:"/sdcard/IntegrityBox_config.prop"};
+
+function shq(value){return "'"+String(value).replace(/'/g,"'\\''")+"'";}
+
+const PREVIEW_FIELDS=["MANUFACTURER","BRAND","MODEL","PRODUCT","DEVICE","FINGERPRINT","RELEASE","ID","INCREMENTAL","SECURITY_PATCH","DEVICE_INITIAL_SDK_INT","TYPE","TAGS"];
+const FIELD_ALIASES=[
+ [/^ro\.product\.(?:[a-z_]+\.)?manufacturer$/,"MANUFACTURER"],
+ [/^ro\.product\.(?:[a-z_]+\.)?model$/,"MODEL"],
+ [/^ro\.product\.(?:[a-z_]+\.)?brand$/,"BRAND"],
+ [/^ro\.product\.(?:[a-z_]+\.)?name$/,"PRODUCT"],
+ [/^ro\.product\.(?:[a-z_]+\.)?device$/,"DEVICE"],
+ [/^(?:ro|\*)\.(?:[a-z_]+\.)?build\.fingerprint$/,"FINGERPRINT"],
+ [/^(?:ro|\*)\.(?:[a-z_]+\.)?build\.version\.release$/,"RELEASE"],
+ [/^(?:ro|\*)\.(?:[a-z_]+\.)?build\.id$/,"ID"],
+ [/^(?:ro|\*)\.(?:[a-z_]+\.)?build\.version\.incremental$/,"INCREMENTAL"],
+ [/^(?:ro|\*)\.(?:[a-z_]+\.)?build\.type$/,"TYPE"],
+ [/^(?:ro|\*)\.(?:[a-z_]+\.)?build\.tags$/,"TAGS"],
+ [/^(?:(?:ro|\*)\.(?:[a-z_]+\.)?build(?:\.version)?\.security_patch|\*\.security_patch)$/,"SECURITY_PATCH"],
+ [/^(?:ro\.product\.first_api_level|ro\.board\.first_api_level|\*\.?first_api_level|\*api_level|first_api_level|first_sdk_int)$/,"DEVICE_INITIAL_SDK_INT"]
+];
+const FINGERPRINT_PATTERN=/^[^\/\s:]+\/[^\/\s:]+\/[^\/\s:]+:[^\/\s:]+\/[^\/\s:]+\/[^\/\s:]+:[^\/\s:]+\/[^\/\s:]+$/;
+let pendingImport=null;
+
+function shFull(cmd,timeoutMs=30000){
+ try{
+  if(window.parent&&window.parent!==window&&typeof window.parent.runShellFromIframe==="function")return window.parent.runShellFromIframe(cmd);
+ }catch(e){}
+ return new Promise((resolve,reject)=>{
+  if(typeof ksu==="undefined"||typeof ksu.exec!=="function"){reject(new Error("KernelSU execution bridge unavailable"));return;}
+  const cb="__ib_pif_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+  const timer=setTimeout(()=>{try{delete window[cb]}catch(e){}reject(new Error("Shell command timed out"));},timeoutMs);
+  window[cb]=(code,stdout,stderr)=>{
+   clearTimeout(timer);
+   try{delete window[cb]}catch(e){}
+   if(Number(code||0)===0)resolve(String(stdout??"").replace(/\r/g,""));
+   else reject(new Error(stderr||stdout||"Shell exited with code "+code));
+  };
+  try{ksu.exec(cmd,"{}",cb);}catch(e){clearTimeout(timer);try{delete window[cb]}catch(_){}reject(e);}
+ });
+}
+
+function cleanValue(value){
+ if(value===null||value===undefined||typeof value==="object")return "";
+ let v=String(value).replace(/[\r\n]+/g," ").trim();
+ if(v.length>1&&((v[0]==='"'&&v.endsWith('"'))||(v[0]==="'"&&v.endsWith("'"))))v=v.slice(1,-1).trim();
+ return v;
+}
+
+function resolveFieldKey(key){
+ const k=String(key||"").trim();
+ const upper=k.toUpperCase();
+ if(BUILD_FIELDS.includes(upper)&&/^[A-Za-z_]+$/.test(k))return {field:upper,exact:true};
+ const lower=k.toLowerCase();
+ for(const [pattern,field] of FIELD_ALIASES){if(pattern.test(lower))return {field,exact:false};}
+ return null;
+}
+
+function collectFields(entries){
+ const exact={},alias={};
+ for(const [key,raw] of entries){
+  const match=resolveFieldKey(key);
+  if(!match)continue;
+  const value=cleanValue(raw);
+  if(!value)continue;
+  const target=match.exact?exact:alias;
+  if(!(match.field in target))target[match.field]=value;
+ }
+ const fields={};
+ for(const key of BUILD_FIELDS){
+  if(exact[key])fields[key]=exact[key];
+  else if(alias[key])fields[key]=alias[key];
+ }
+ return fields;
+}
+
+function parseJsonLoose(source){
+ try{return JSON.parse(source);}catch(e){}
+ const relaxed=source.replace(/\/\*[\s\S]*?\*\//g,"").split("\n").filter(line=>!/^\s*\/\//.test(line)).join("\n").replace(/,(\s*[}\]])/g,"$1");
+ return JSON.parse(relaxed);
+}
+
+function parseBuildFields(text){
+ const source=String(text||"").replace(/^﻿/,"").replace(/\r\n?/g,"\n").trim();
+ if(source.startsWith("{")){
+  let data;
+  try{data=parseJsonLoose(source);}catch(e){throw new Error("Invalid JSON file");}
+  if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Invalid JSON file");
+  return collectFields(Object.entries(data));
+ }
+ const entries=[];
+ for(const line of source.split("\n")){
+  const match=line.match(/^\s*(?:export\s+)?([A-Za-z0-9_.*]+)\s*=(.*)$/);
+  if(match)entries.push([match[1],match[2]]);
+ }
+ return collectFields(entries);
+}
+
+function validateImportText(text){
+ if(!text||!text.trim())throw new Error("The selected file is empty");
+ if(/\u0000/.test(text))throw new Error("This file is not a JSON or prop configuration");
+ const fields=parseBuildFields(text);
+ if(!Object.keys(fields).length)throw new Error("No build properties found in this file");
+ if(!fields.FINGERPRINT)throw new Error("No fingerprint found in this file");
+ if(!FINGERPRINT_PATTERN.test(fields.FINGERPRINT))throw new Error("The fingerprint in this file is not valid");
+ return fields;
+}
+
+function setTransferStatus(text){
+ const el=document.getElementById("configTransferStatus");
+ if(el)el.textContent=text||"";
+}
+
+function getExportFormat(){
+ return localStorage.getItem("ibExportFormat")==="prop"?"prop":"json";
+}
+
+function renderExportFormat(){
+ const format=getExportFormat();
+ document.querySelectorAll(".config-format-option").forEach(btn=>btn.setAttribute("aria-checked",String(btn.dataset.format===format)));
+}
+
+async function reloadPifControls(){
+ propFile=await findPropFile();
+ await refreshDeviceConfiguration();
+ if(zygiskPaused||!zygiskExists||!propFile)return;
+ if(!(await hasAdvancedSettings(propFile)))return;
+ showWarning("");
+ for(const key of KEYS){
+  const value=await readKey(propFile,key);
+  if(key==="spoofVendingSdk"){
+   const enabled=value!==""&&value!=="0";
+   updateVisuals(key,enabled);
+   showSdkSelector(enabled,value==="1"?"37":value);
+  }else{
+   updateVisuals(key,value==="1");
+  }
+  setDisabled(key,false);
+ }
+}
+
+function closeImportPreview(){
+ pendingImport=null;
+ document.getElementById("importPreviewOverlay")?.classList.remove("show");
+}
+
+function openImportPreview(file,text,fields){
+ pendingImport={fields,name:file.name||""};
+ const isJson=text.replace(/^﻿/,"").trim().startsWith("{");
+ document.getElementById("importPreviewFile").textContent=(file.name||"")+" · "+(isJson?"JSON":"Prop");
+ const list=document.getElementById("importPreviewFields");
+ list.innerHTML="";
+ PREVIEW_FIELDS.filter(key=>fields[key]).forEach(key=>{
+  const row=document.createElement("div");row.className="import-preview-field";
+  const k=document.createElement("span");k.className="import-preview-key";k.textContent=key;
+  const v=document.createElement("span");v.className="import-preview-value";v.textContent=fields[key];
+  row.append(k,v);list.appendChild(row);
+ });
+ const raw=document.getElementById("importPreviewRaw");
+ raw.textContent=text.length>65536?text.slice(0,65536)+"\n…":text;
+ raw.hidden=true;
+ document.getElementById("importPreviewRawToggle").setAttribute("aria-expanded","false");
+ const confirm=document.getElementById("importPreviewConfirm");
+ confirm.disabled=false;
+ document.getElementById("importPreviewOverlay").classList.add("show");
+}
+
+async function selectImportFile(file){
+ if(!file)return;
+ try{
+  if(file.size>262144)throw new Error("File is too large");
+  const text=await file.text();
+  openImportPreview(file,text,validateImportText(text));
+ }catch(error){
+  console.error("[Import configuration]",error);
+  showToast(error.message||"Failed to import configuration");
+ }
+}
+
+async function confirmImport(){
+ const confirm=document.getElementById("importPreviewConfirm");
+ if(!pendingImport||confirm.disabled)return;
+ const {fields}=pendingImport;
+ confirm.disabled=true;
+ try{
+  const lines=BUILD_FIELDS.filter(k=>fields[k]).map(k=>k+"="+fields[k]);
+  const content=lines.join("\n")+"\n\n\n"+DEFAULT_CONFIGURATION.join("\n")+"\n";
+  await shFull(`f=${shq(CONFIG_FILE)}; tmp="$f.tmp"; mkdir -p "\${f%/*}" && printf '%s' ${shq(content)} > "$tmp" && chmod 0644 "$tmp" && mv -f "$tmp" "$f" && grep -q '^FINGERPRINT=' "$f"`);
+  await shFull(`for pid in $(pidof com.google.android.gms.unstable 2>/dev/null); do kill -9 "$pid" 2>/dev/null; done; true`);
+  closeImportPreview();
+  await reloadPifControls();
+  setTransferStatus((fields.MODEL||fields.DEVICE||"")+" · "+fields.FINGERPRINT);
+  showToast("Configuration imported");
+ }catch(error){
+  console.error("[Import configuration]",error);
+  confirm.disabled=false;
+  showToast("Could not write the configuration file");
+ }
+}
+
+async function exportConfiguration(){
+ const button=document.getElementById("exportConfigButton");
+ if(button?.disabled)return;
+ if(button)button.disabled=true;
+ try{
+  let out;
+  try{
+   out=await shFull(`f=${shq(CONFIG_FILE)}; if [ ! -e "$f" ]; then echo "STATE=missing"; elif [ ! -r "$f" ]; then echo "STATE=unreadable"; elif [ ! -s "$f" ]; then echo "STATE=empty"; else echo "STATE=ok"; cat "$f"; fi`);
+  }catch(e){throw new Error("Could not read the configuration file");}
+  const state=(out.match(/^STATE=(\w+)/)||[])[1];
+  if(state==="missing")throw new Error("Configuration file not found");
+  if(state==="unreadable")throw new Error("Configuration file cannot be read");
+  if(state==="empty")throw new Error("Configuration file is empty");
+  if(state!=="ok")throw new Error("Could not read the configuration file");
+  const fields=parseBuildFields(out.replace(/^STATE=ok\n?/,""));
+  if(!Object.keys(fields).length)throw new Error("No build properties found in the configuration file");
+  const format=getExportFormat();
+  const keys=BUILD_FIELDS.filter(k=>fields[k]);
+  let content;
+  if(format==="json"){
+   const data={};
+   keys.forEach(k=>{data[k]=fields[k];});
+   content=JSON.stringify(data,null,2)+"\n";
+  }else{
+   content=keys.map(k=>k+"="+fields[k]).join("\n")+"\n";
+  }
+  const path=EXPORT_PATHS[format];
+  try{
+   await shFull(`p=${shq(path)}; tmp="$p.tmp"; printf '%s' ${shq(content)} > "$tmp" && mv -f "$tmp" "$p" && [ -s "$p" ]`);
+  }catch(e){throw new Error("Could not write to internal storage");}
+  setTransferStatus(path);
+  showToast("Configuration exported");
+ }catch(error){
+  console.error("[Export configuration]",error);
+  showToast(error.message||"Failed to export configuration");
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
+function initConfigTransfer(){
+ const input=document.getElementById("importConfigInput");
+ document.getElementById("importConfigButton")?.addEventListener("click",()=>input?.click());
+ input?.addEventListener("change",()=>{const file=input.files&&input.files[0];input.value="";selectImportFile(file);});
+ document.getElementById("exportConfigButton")?.addEventListener("click",exportConfiguration);
+ document.getElementById("importPreviewCancel")?.addEventListener("click",closeImportPreview);
+ document.getElementById("importPreviewConfirm")?.addEventListener("click",confirmImport);
+ document.getElementById("importPreviewOverlay")?.addEventListener("click",e=>{if(e.target.id==="importPreviewOverlay"&&!document.getElementById("importPreviewConfirm").disabled)closeImportPreview();});
+ document.getElementById("importPreviewRawToggle")?.addEventListener("click",e=>{const btn=e.currentTarget,raw=document.getElementById("importPreviewRaw");raw.hidden=!raw.hidden;btn.setAttribute("aria-expanded",String(!raw.hidden));});
+ document.querySelectorAll(".config-format-option").forEach(btn=>btn.addEventListener("click",()=>{localStorage.setItem("ibExportFormat",btn.dataset.format);renderExportFormat();}));
+ renderExportFormat();
+}
+
 async function init(){
+ initConfigTransfer();
  initCollapsibleSections();await refreshDeviceConfiguration();
  const pixelSelect=document.getElementById("pixelDeviceSelect");if(pixelSelect)pixelSelect.addEventListener("change",selectPixelDevice);initPixelDevicePicker();await autoDetectPixelFlag();
  propFile = await findPropFile();

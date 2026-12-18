@@ -1,4 +1,28 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
+
 # IntegrityBox Device Report Generator
 # Output: /sdcard/MeowLog
 
@@ -9,7 +33,7 @@ TMP_DIR="/data/local/tmp/ib-report-$$"
 OUT_DIR="$TMP_DIR/report"
 OUT_FILE="/sdcard/MeowLog/IntegrityBox-report-$STAMP.tar.gz"
 BOX_DIR="/data/adb/Box-Brain"
-PIF_FILE="/data/adb/modules/integrity-box/config.meow"
+PIF_FILE="/data/adb/modules/integrity-box/integrity.box.prop"
 
 mkdir -p "/sdcard/MeowLog"
 mkdir -p "$OUT_DIR"

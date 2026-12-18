@@ -1,8 +1,34 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
+
 MODPATH="${0%/*}"
 . $MODPATH/common_func.sh
 
 # Module path and file references
+BRAND="$(getprop ro.product.brand)"
+MANUFACTURER="$(getprop ro.product.manufacturer)"
 PIF="/data/adb/modules/integrity-box"
 SCRIPT="$MODPATH/webroot/common_scripts"
 BOX="/data/adb/Box-Brain"
@@ -52,9 +78,6 @@ check_and_set_prop "ro.adb.secure" "1"
 check_and_set_prop "sys.oem_unlock_allowed" "0"
 check_and_set_prop "ro.build.type" "user"
 check_and_set_prop "ro.build.tags" "release-keys"
-check_and_set_prop "ro.secureboot.lockstate" "locked"  # MIUI
-check_and_set_prop "ro.boot.realmebootstate" "green"   # Realme
-check_and_set_prop "ro.boot.realme.lockstate" "1"       # Realme
 check_and_set_prop "persist.sys.developer_options" "0"
 check_and_set_prop "persist.sys.dev_mode" "0"
 check_and_set_prop "persist.sys.debuggable" "0"
@@ -63,6 +86,15 @@ check_and_set_prop "ro.hardware.virtual_device" "0"
 resetprop_if_match "ro.bootmode" "recovery" "unknown"
 resetprop_if_match "ro.boot.bootmode" "recovery" "unknown"
 resetprop_if_match "vendor.boot.bootmode" "recovery" "unknown"
+
+if [ "${BRAND}" = "realme" ] || [ "${MANUFACTURER}" = "realme" ]; then
+    check_and_set_prop "ro.boot.realmebootstate" "green"
+    check_and_set_prop "ro.boot.realme.lockstate" "1"
+fi
+
+if [ "$BRAND" = "Xiaomi" ] || [ "$MANUFACTURER" = "Xiaomi" ]; then
+    check_and_set_prop "ro.secureboot.lockstate" "locked"
+fi
 
 # USB/ADB
 # Reset system properties if mismatch
@@ -152,6 +184,9 @@ wait_for_boot
   echo
 } >> "$LOG6" 2>&1
 
+sh "$SCRIPT/adblock.sh" sync >/dev/null 2>&1
+sh "$SCRIPT/adblock.sh" bind >/dev/null 2>&1
+
 # Rename twrp folder to avoid root detection
 {
   echo "TWRP/FOX RENAME ($(date))"
@@ -174,7 +209,7 @@ if [ -f "$BOX/spoof-custom-rom-boot" ]; then
    sh "$SCRIPT/prop.sh"
    log "prop.sh executed successfully"
 else
-   log "hidehook flag not found, skipping prop.sh"
+   log "spoof-custom-rom-boot flag not found, skipping prop.sh"
 fi
 
 # Hide sus files
@@ -219,6 +254,7 @@ else
 fi
 
 resetprop --compact >/dev/null 2>&1 || true
+update_module_description
 
 # Daemon watchdog
 if [ -f "$BOX/autopilot" ]; then
@@ -235,7 +271,9 @@ if [ -f "$BOX/autopilot" ]; then
                 esac
             fi
 
-            if [ -n "$daemon_pid" ] && kill -0 "$daemon_pid" 2>/dev/null; then
+            if [ ! -f "$BOX/autopilot" ]; then
+                :
+            elif [ -n "$daemon_pid" ] && kill -0 "$daemon_pid" 2>/dev/null; then
                 # Daemon process exists. Avoid duplicate launches.
                 :
             else

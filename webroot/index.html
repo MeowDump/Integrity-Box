@@ -1,4 +1,29 @@
 <!DOCTYPE html>
+<!--
+ ======================================================================
+
+  Integrity Box
+  Repository: https://github.com/MeowDump/Integrity-Box
+
+  Copyright (C) MeowDump
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This file is part of Integrity Box and is licensed under the
+  GNU General Public License v3 or later.
+
+  You are free to use, modify and redistribute this code under the
+  terms of the license.
+
+  When redistributing this code or modified versions, you must
+  preserve applicable copyright and license notices and comply
+  with all GPL requirements.
+
+  This software comes with no warranty. See the license for details.
+
+  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+
+ ======================================================================
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -6,15 +31,13 @@
 <title>Integrity Box</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="style.css?v=4" rel="stylesheet"/>
+<link href="style.css?v=9" rel="stylesheet"/>
 <script>
   (function(){
     try{
       var scale=parseInt(localStorage.getItem("ibUiScale")||"",10);
       if(Number.isFinite(scale))document.documentElement.style.setProperty("--ib-ui-scale",String(Math.min(120,Math.max(80,scale))/100));
-      var layout=localStorage.getItem("ibUILayout");
-      if(layout==="modern"||(layout===null&&localStorage.getItem("ibUIStyle")==="1"))document.documentElement.classList.add("ui-alt");
-      if(layout==="studio")document.documentElement.classList.add("ui-studio");
+      document.documentElement.classList.add("ui-studio","minimalist-active","minimal-all-actions");
       var lang=localStorage.getItem("ibLang");
       if(lang&&/^[a-z]{2}(?:_[A-Z]{2})?$/.test(lang))document.documentElement.dataset.ibLang=lang;
     }catch{}
@@ -44,8 +67,9 @@
 </header>
 <div class="home-subtabs" role="tablist">
 <button class="home-subtab active" data-subtab="status" id="subtab-status" role="tab">Dashboard</button>
-<button class="home-subtab" data-subtab="overview" id="subtab-overview" role="tab">System Overview</button>
 <button class="home-subtab" data-subtab="announcements" id="subtab-announcements" role="tab">Announcements</button>
+<button class="home-subtab" data-subtab="overview" id="subtab-overview" role="tab">Settings</button>
+<button class="home-subtab" data-subtab="diagnostics" id="subtab-diagnostics" role="tab">Diagnostics</button>
 <button class="home-subtab" data-subtab="interface" id="subtab-interface" role="tab">Interface</button>
 <button class="home-subtab" data-subtab="support" id="subtab-support" role="tab">Support</button>
 <button class="home-subtab" data-subtab="logs" id="subtab-logs" role="tab">Logs</button>
@@ -62,13 +86,13 @@
 <section class="list-section">
 <h2 class="section-title">Quick Actions</h2>
 <div class="list">
-<button class="list-row" data-type="propspoofer">
+<button class="list-row" data-type="repair">
 <div class="row-icon">
-<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
 </div>
 <div class="row-text">
-<span class="row-title">Prop Spoofing</span>
-<span class="row-sub">Global system property spoof</span>
+<span class="row-title">Repair Mode</span>
+<span class="row-sub">Fix common issues without reboot</span>
 </div>
 <svg class="row-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
 </button>
@@ -117,9 +141,6 @@
 </div>
 <svg class="row-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
 </button>
-
-
-
 <button class="list-row" data-type="xml">
 <div class="row-icon">
 <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
@@ -143,7 +164,7 @@
 </div>
 </section>
 </div>
-<div class="home-view" id="home-view-announcements">
+<div class="home-view m3-view" id="home-view-announcements">
 <section class="announcements-panel">
 <div class="announcements-header">
 <div>
@@ -158,12 +179,12 @@
 </article>
 </section>
 </div>
-<div class="home-view" id="home-view-interface">
+<div class="home-view m3-view" id="home-view-interface">
 <section class="list-section">
 <h2 class="section-title">Interface</h2>
 <div class="list settings-list">
 <div class="list-row static setting-row scale-setting"><div class="scale-header"><span class="row-title">UI Scale</span><span class="scale-value" id="ui-scale-value">90%</span></div><div class="scale-control"><input class="ui-scale-slider" id="ui-scale-slider" max="120" min="80" step="5" type="range" value="90"/><button class="small-action scale-reset" id="ui-scale-reset" type="button">Reset</button></div><div class="scale-range"><span>80%</span><span>100%</span><span>120%</span></div></div>
-<div class="list-row static setting-row scale-setting tile-scale-setting"><div class="scale-header"><span class="row-title">Tile Size</span><span class="scale-value" id="tile-size-value">200%</span></div><div class="scale-control"><input class="ui-scale-slider tile-size-slider" id="tile-size-slider" max="200" min="80" step="5" type="range" value="200" aria-label="Tile size"/><button class="small-action scale-reset" id="tile-size-reset" type="button">Reset</button></div><p class="tile-size-help">Adjust action tile size in Standard, Modern, and Minimal.</p><div class="scale-range"><span>80%</span><span>140%</span><span>200%</span></div></div>
+<div class="list-row static setting-row scale-setting tile-scale-setting"><div class="scale-header"><span class="row-title">Tile Size</span><span class="scale-value" id="tile-size-value">200%</span></div><div class="scale-control"><input class="ui-scale-slider tile-size-slider" id="tile-size-slider" max="200" min="80" step="5" type="range" value="200" aria-label="Tile size"/><button class="small-action scale-reset" id="tile-size-reset" type="button">Reset</button></div><p class="tile-size-help">Adjust action tile size in Minimal UI.</p><div class="scale-range"><span>80%</span><span>140%</span><span>200%</span></div></div>
 <div class="list-row static setting-row">
 <div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 3v18M3 12h18"></path></svg></div>
 <div class="row-text"><span class="row-title">Edge swipe to back</span><span class="row-sub">Swipe from the configured screen edge</span></div>
@@ -173,15 +194,6 @@
 <div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="13" rx="2" width="18" x="3" y="4"></rect><path d="M8 21h8M12 17v4"></path></svg></div>
 <div class="row-text"><span class="row-title">Full screen mode</span><span class="row-sub">Use the entire display for Integrity Box</span></div>
 <label class="switch"><input id="toggle-fullscreen" type="checkbox"/><span></span></label>
-</div>
-<div class="list-row static setting-row layout-picker-row">
-<div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="18" rx="3" width="18" x="3" y="3"></rect><path d="M3 9h18M9 21V9"></path></svg></div>
-<div class="row-text"><span class="row-title">Choose UI layout</span><span class="row-sub">Only one layout can be active at a time</span></div>
-<div aria-label="UI layout" class="layout-selector" id="ui-layout-selector" role="group">
-<button aria-pressed="true" class="layout-option" data-layout="standard" type="button">Standard</button>
-<button aria-pressed="false" class="layout-option" data-layout="modern" type="button">Modern</button>
-<button aria-pressed="false" class="layout-option" data-layout="studio" type="button">Minimal</button>
-</div>
 </div>
 <div class="list-row static setting-row" id="minimal-simplicity-setting">
 <div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"></path></svg></div>
@@ -235,8 +247,13 @@
 </div>
 <div class="list-row static setting-row">
 <div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="9 18 15 12 3 12"></polyline><polyline points="15 6 21 12 15 18"></polyline></svg></div>
-<div class="row-text"><span class="row-title">Tab swipe navigation</span><span class="row-sub">Swipe left/right to change Home, Tools and More</span></div>
+<div class="row-text"><span class="row-title">Tab swipe navigation</span><span class="row-sub">Swipe left or right to switch between tabs</span></div>
 <label class="switch"><input id="toggle-tab-swipe" type="checkbox"/><span></span></label>
+</div>
+<div class="list-row static setting-row">
+<div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg></div>
+<div class="row-text"><span class="row-title">Animations</span><span class="row-sub">Smooth transitions for tabs, panels, dialogs and buttons</span></div>
+<label class="switch"><input id="toggle-animations" type="checkbox"/><span></span></label>
 </div>
 <div class="list-row static setting-row">
 <div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"></path><circle cx="8" cy="5" r="2"></circle><circle cx="16" cy="12" r="2"></circle><circle cx="10" cy="19" r="2"></circle></svg></div>
@@ -245,10 +262,10 @@
 </div>
 </div>
 <div class="backup-panel" id="backup-restore-panel">
-<div class="backup-panel-heading"><span class="row-title">Backup &amp; Restore</span><span class="row-sub">Save or restore Interface settings and module configuration</span></div>
+<div class="backup-panel-heading"><span class="row-title">Backup &amp; Restore</span><span class="row-sub">Export or restore configuration</span></div>
 <button class="backup-action" id="create-backup" type="button">Create Backup</button>
 <button class="backup-action secondary" id="choose-backup" type="button">Restore Backup</button>
-<input accept=".json,application/json" hidden="" id="backup-file-input" type="file"/>
+<input accept=".tar.gz,.tgz,application/gzip" hidden="" id="backup-file-input" type="file"/>
 <div class="backup-selected" id="backup-selected">No backup file selected</div>
 </div>
 <div class="backup-panel custom-font-panel" id="custom-font-panel">
@@ -267,7 +284,7 @@
 </div>
 </section>
 </div>
-<div class="home-view" id="home-view-logs">
+<div class="home-view m3-view" id="home-view-logs">
 <section class="logs-panel">
 <div class="logs-toolbar">
 <div>
@@ -290,15 +307,221 @@
 </div>
 </section>
 </div>
-<section aria-label="System Overview dashboard" class="home-view overview-home-view" id="home-view-overview">
+<section aria-label="Settings" class="home-view overview-home-view m3-view" id="home-view-overview">
 <header class="extract-header">
-<div class="extract-heading"><h1>System Overview</h1><span id="overview-last-updated" class="overview-kicker">Preparing diagnostics…</span></div>
-<div class="extract-actions">
-<button aria-label="Refresh dashboard" class="icon-button" id="extract-refresh" title="Refresh dashboard"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></button>
-<button aria-label="Copy system report" class="icon-button" id="overview-copy" title="Copy report"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg></button>
-</div>
+<div class="extract-heading"><h1>Settings</h1><span class="overview-kicker">Module features and configuration</span></div>
 </header>
 <div class="overview-v2">
+<section class="overview-panel overview-rkp-panel" aria-labelledby="overview-rkp-title">
+  <div class="overview-rkp-content">
+    <div class="overview-rkp-copy">
+      <strong id="overview-rkp-title">Tricky Store RKP mode</strong>
+      <small>Enable me if your device supports RKP then click action button</small>
+    </div>
+    <label class="switch overview-rkp-switch">
+      <input id="overview-rkp-toggle" type="checkbox" aria-label="Enable Tricky Store RKP mode" />
+      <span></span>
+    </label>
+  </div>
+</section>
+<section class="overview-panel overview-rkp-panel" aria-labelledby="overview-autopilot-title">
+  <div class="overview-rkp-content">
+    <div class="overview-rkp-copy">
+      <strong id="overview-autopilot-title">AutoPilot</strong>
+      <small>Automatically updates PIF and keybox when a new update is published</small>
+    </div>
+    <label class="switch overview-rkp-switch">
+      <input id="overview-autopilot-toggle" type="checkbox" aria-label="AutoPilot" />
+      <span></span>
+    </label>
+  </div>
+</section>
+<section class="overview-panel overview-rkp-panel" aria-labelledby="overview-bootloop-title">
+  <div class="overview-rkp-content">
+    <div class="overview-rkp-copy">
+      <strong id="overview-bootloop-title">Bootloop Saver</strong>
+      <small>Press the same volume key twice during boot to disable all modules and reboot</small>
+      <small>If a volume key is broken, press the power or assistant key 3 times instead</small>
+    </div>
+    <label class="switch overview-rkp-switch">
+      <input id="overview-bootloop-toggle" type="checkbox" aria-label="Bootloop Saver" />
+      <span></span>
+    </label>
+  </div>
+</section>
+<section class="overview-panel" aria-labelledby="overview-adblock-title">
+  <div class="overview-rkp-content">
+    <div class="overview-rkp-copy">
+      <strong id="overview-adblock-title">Ad blocking</strong>
+      <small>Blocks ads and trackers system-wide using the selected hosts list</small>
+    </div>
+    <label class="switch overview-rkp-switch">
+      <input id="overview-adblock-toggle" type="checkbox" aria-label="Enable ad blocking" />
+      <span></span>
+    </label>
+  </div>
+  <div class="overview-adblock-status hidden" id="overview-adblock-status" aria-live="polite"><span class="overview-adblock-dot" aria-hidden="true"></span><strong id="overview-adblock-status-text"></strong><span class="overview-adblock-count hidden" id="overview-adblock-count-row"><span class="i18n-skip" id="overview-adblock-count"></span> <span>domains blocked</span></span><span class="i18n-skip" id="overview-adblock-conflict"></span><span class="overview-adblock-note hidden" id="overview-adblock-note">Changes apply after reboot</span></div>
+  <button type="button" class="overview-select-row hidden" id="overview-adblock-picker" aria-expanded="false" aria-controls="overview-adblock-options">
+    <span class="overview-select-copy"><small>Block list</small><strong id="overview-adblock-current">Not selected</strong></span>
+    <span class="overview-select-chevron"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </button>
+  <div class="overview-select-options hidden" id="overview-adblock-options" role="radiogroup" aria-label="Block list">
+    <label class="overview-option">
+      <input type="radio" name="overview-adblock-list" value="adaway" />
+      <span class="overview-option-copy"><strong>AdAway</strong><small>Lightweight list focused on mobile ads</small></span>
+      <span class="overview-radio" aria-hidden="true"></span>
+    </label>
+    <label class="overview-option">
+      <input type="radio" name="overview-adblock-list" value="stevenblack" />
+      <span class="overview-option-copy"><strong>StevenBlack</strong><small>Unified list of ads and malware domains</small></span>
+      <span class="overview-radio" aria-hidden="true"></span>
+    </label>
+    <label class="overview-option">
+      <input type="radio" name="overview-adblock-list" value="1hosts" />
+      <span class="overview-option-copy"><strong>1Hosts Lite</strong><small>Balanced list of ads and trackers</small></span>
+      <span class="overview-radio" aria-hidden="true"></span>
+    </label>
+    <label class="overview-option">
+      <input type="radio" name="overview-adblock-list" value="goodbyeads" />
+      <span class="overview-option-copy"><strong>GoodbyeAds</strong><small>Aggressive list of mobile ads and trackers</small></span>
+      <span class="overview-radio" aria-hidden="true"></span>
+    </label>
+  </div>
+  <button type="button" class="overview-select-row hidden" id="overview-adblock-exclusions-row" aria-expanded="false" aria-controls="overview-adblock-exclusions">
+    <span class="overview-select-copy"><small>Exclusions</small><strong id="overview-adblock-exclusions-count">None</strong></span>
+    <span class="overview-select-chevron"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </button>
+  <div class="overview-adblock-exclusions hidden" id="overview-adblock-exclusions">
+    <p>Domains listed here are never blocked. Add one per line, or use *.example.com to allow all subdomains.</p>
+    <textarea id="overview-adblock-exclusions-input" class="overview-exclusions-input" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-label="Exclusions"></textarea>
+    <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-save">Save exclusions</button>
+    <div class="overview-ex-actions">
+      <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-import">Import backup</button>
+      <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-export">Export backup</button>
+    </div>
+    <p class="overview-ex-hint">Import accepts an AdAway backup (.json) or a plain list of domains. Export saves an AdAway compatible file to internal storage.</p>
+    <input type="file" id="overview-adblock-exclusions-file" accept=".json,.txt,application/json,text/plain" hidden>
+  </div>
+</section>
+<section class="overview-panel overview-rkp-panel" aria-labelledby="overview-photos-title">
+  <div class="overview-rkp-content">
+    <div class="overview-rkp-copy">
+      <strong id="overview-photos-title">Spoof Google Photos</strong>
+      <small>Spoof device properties for Google Photos</small>
+    </div>
+    <label class="switch overview-rkp-switch">
+      <input id="overview-photos-toggle" type="checkbox" aria-label="Spoof Google Photos" />
+      <span></span>
+    </label>
+  </div>
+</section>
+<section class="overview-panel" aria-labelledby="overview-scope-title">
+  <div class="overview-panel-head">
+    <span class="overview-kicker" id="overview-scope-title">Customize Scope</span>
+  </div>
+  <p class="overview-scope-note">Choose what Integrity Box updates for each installed module. Your keybox and target list update by default, and Tricky Store users don't need these.</p>
+  <div class="overview-scope-group" data-scope-group="sim">
+    <div class="overview-scope-head">
+      <span class="overview-scope-name"><strong>TEE Simulator</strong><small id="overview-scope-sim-state">Checking installation…</small></span>
+      <button type="button" class="overview-text-button overview-scope-reset hidden" data-scope-reset="sim">Reset configuration</button>
+    </div>
+    <div class="overview-scope-rows">
+    <div class="overview-scope-row"><span>Target Apps</span><label class="switch"><input type="checkbox" data-scope="sim-target" aria-label="Target Apps" /><span></span></label></div>
+    <div class="overview-scope-row"><span>Keybox</span><label class="switch"><input type="checkbox" data-scope="sim-key" aria-label="Keybox" /><span></span></label></div>
+    <div class="overview-scope-row"><span>Build Fields</span><label class="switch"><input type="checkbox" data-scope="sim-pixel" aria-label="Build Fields" /><span></span></label></div>
+    </div>
+  </div>
+  <div class="overview-scope-group" data-scope-group="omk">
+    <div class="overview-scope-head">
+      <span class="overview-scope-name"><strong>Oh My KeyMint</strong><small id="overview-scope-omk-state">Checking installation…</small></span>
+      <button type="button" class="overview-text-button overview-scope-reset hidden" data-scope-reset="omk">Reset configuration</button>
+    </div>
+    <div class="overview-scope-rows">
+    <div class="overview-scope-row"><span>Target Apps</span><label class="switch"><input type="checkbox" data-scope="omk-target" aria-label="Target Apps" /><span></span></label></div>
+    <div class="overview-scope-row"><span>Keybox</span><label class="switch"><input type="checkbox" data-scope="omk-key" aria-label="Keybox" /><span></span></label></div>
+    <div class="overview-scope-row"><span>Build Fields</span><label class="switch"><input type="checkbox" data-scope="omk-pixel" aria-label="Build Fields" /><span></span></label></div>
+    </div>
+  </div>
+  <div class="overview-scope-confirm hidden" id="overview-scope-confirm" role="alert">
+    <p>Your play integrity may fail later. Are you sure you want to turn this option off?</p>
+    <div class="overview-scope-confirm-actions">
+      <button type="button" class="overview-patch-save" id="overview-scope-keep">Keep enabled</button>
+      <button type="button" class="overview-patch-save overview-scope-danger" id="overview-scope-disable">Disable anyway</button>
+    </div>
+  </div>
+</section>
+<section class="overview-panel overview-patch-panel" aria-labelledby="overview-hash-title">
+  <div class="overview-panel-head">
+    <span class="overview-kicker" id="overview-hash-title">Boot hash</span>
+    <span class="overview-panel-caption" id="overview-hash-state">Not set</span>
+  </div>
+  <div class="overview-patch-content">
+    <p class="overview-patch-description">Paste your verified boot hash and tap Apply to fix an abnormal boot hash.</p>
+    <div class="overview-hash-safemode hidden" id="overview-hash-safemode">Unavailable while Safe Mode is enabled</div>
+    <div class="overview-hash-controls">
+      <input id="overview-hash-input" class="overview-hash-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste boot hash" aria-label="Boot hash" />
+      <button type="button" class="overview-patch-save" id="overview-hash-apply">Apply</button>
+    </div>
+    <div class="overview-hash-footer">
+      <small class="overview-hash-current hidden" id="overview-hash-current"><span>Current boot hash</span><code class="i18n-skip" id="overview-hash-value"></code></small>
+      <button type="button" class="overview-text-button hidden" id="overview-hash-clear">Clear</button>
+    </div>
+  </div>
+</section>
+<section class="overview-panel overview-patch-panel" aria-labelledby="overview-aid-title">
+  <div class="overview-panel-head">
+    <span class="overview-kicker" id="overview-aid-title">Android ID</span>
+    <span class="overview-panel-caption" id="overview-aid-state">Reading…</span>
+  </div>
+  <div class="overview-patch-content">
+    <p class="overview-patch-description">Set a new Android ID for all apps, or for a single app below.</p>
+    <div class="overview-hash-controls overview-aid-controls">
+      <input id="overview-aid-input" class="overview-hash-input" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="16 hexadecimal characters" aria-label="Android ID" />
+      <button type="button" class="overview-patch-save overview-aid-random" id="overview-aid-random">Random</button>
+      <button type="button" class="overview-patch-save" id="overview-aid-apply">Apply</button>
+    </div>
+    <div class="overview-hash-footer">
+      <small class="overview-hash-current" id="overview-aid-current"><span>Current Android ID</span><code class="i18n-skip" id="overview-aid-value">—</code><span class="hidden" id="overview-aid-mixed">Unique per app</span></small>
+      <button type="button" class="overview-text-button hidden" id="overview-aid-restore">Restore original</button>
+    </div>
+    <div class="overview-aid-pending hidden" id="overview-aid-pending">
+      <p>Your change is saved. Apps read their Android ID when Android starts, so it takes effect after Android restarts.</p>
+      <p class="overview-aid-failed hidden" id="overview-aid-failed">The last attempt to apply the change did not succeed. Your change is still saved.</p>
+      <div class="overview-aid-pending-actions">
+        <button type="button" class="overview-patch-save" id="overview-aid-now">Apply now</button>
+        <small id="overview-aid-reboot-hint">or reboot your device</small>
+      </div>
+    </div>
+    <p class="overview-aid-note">Works on Android 8 and newer for the main user. Apps that saved the old ID in their own data keep using it until their data is cleared.</p>
+  </div>
+  <button type="button" class="overview-select-row" id="overview-aid-apps-row" aria-expanded="false" aria-controls="overview-aid-apps">
+    <span class="overview-select-copy"><small>Per-app Android ID</small><strong id="overview-aid-apps-summary">Reset the Android ID of one app</strong></span>
+    <span class="overview-select-chevron"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </button>
+  <div class="overview-aid-apps hidden" id="overview-aid-apps">
+    <div class="overview-aid-tools">
+      <input type="search" id="overview-aid-search" class="overview-hash-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search apps" aria-label="Search apps" />
+      <label class="overview-aid-system"><input type="checkbox" id="overview-aid-system" /><span>System apps</span></label>
+    </div>
+    <div class="overview-aid-list" id="overview-aid-list" role="list"></div>
+  </div>
+</section>
+<section class="overview-panel overview-patch-panel" aria-labelledby="overview-patch-title">
+  <div class="overview-panel-head">
+    <span class="overview-kicker" id="overview-patch-title">Security patch date</span>
+    <span class="overview-panel-caption" id="overview-patch-today">Today · —</span>
+  </div>
+  <div class="overview-patch-content">
+    <p class="overview-patch-description">Choose the security patch date to store in your Integrity Box configuration.</p>
+    <label class="overview-patch-label" for="overview-patch-date">Patch date</label>
+    <div class="overview-patch-controls">
+      <div class="overview-patch-formatted" id="overview-patch-formatted" aria-live="polite">—</div>
+      <input id="overview-patch-date" class="overview-patch-input" type="date" autocomplete="off" aria-label="Choose security patch date" aria-describedby="overview-patch-hint" />
+      <button type="button" class="overview-patch-save" id="overview-patch-save">Apply</button>
+    </div>
+    <small class="overview-patch-hint" id="overview-patch-hint">This can break play integrity. Don't modify it if you don't know what you're doing.</small>
+  </div>
+</section>
 <section class="overview-panel">
 <div class="overview-panel-head"><span class="overview-kicker">Google services</span></div>
 <div class="overview-status-list">
@@ -314,6 +537,17 @@
 </button>
 </div>
 </section>
+</div>
+</section>
+<section aria-label="System Overview dashboard" class="home-view overview-home-view m3-view" id="home-view-diagnostics">
+<header class="extract-header">
+<div class="extract-heading"><h1>Diagnostics</h1><span id="overview-last-updated" class="overview-kicker">Preparing diagnostics…</span></div>
+<div class="extract-actions">
+<button aria-label="Refresh dashboard" class="icon-button" id="extract-refresh" title="Refresh dashboard"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></button>
+<button aria-label="Copy system report" class="icon-button" id="overview-copy" title="Copy report"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg></button>
+</div>
+</header>
+<div class="overview-v2">
 <section class="overview-panel overview-device-panel">
 <div class="overview-device-primary"><span class="overview-label">Device</span><strong id="overview-device">...</strong></div>
 <div class="overview-two-col">
@@ -412,6 +646,16 @@
 </div>
 <svg class="row-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
 </button>
+<button class="list-row" data-type="propspoofer">
+<div class="row-icon">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+</div>
+<div class="row-text">
+<span class="row-title">Prop Spoofing</span>
+<span class="row-sub">Global system property spoof</span>
+</div>
+<svg class="row-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</button>
 <button class="list-row" data-type="pixel">
 <div class="row-icon">
 <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
@@ -459,27 +703,6 @@
 <section class="list-section">
 <h2 class="section-title">Maintenance</h2>
 <div class="list">
-<button class="list-row" data-type="addon">
-<div class="row-icon">
-<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"></path><circle cx="12" cy="12" r="7"></circle><path d="m9 12 2 2 4-4"></path></svg>
-</div>
-<div class="row-text">
-<span class="row-title">Customize Scope</span>
-<span class="row-sub">Addon for dependencies</span>
-</div>
-<svg class="row-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
-</button>
-
-<button class="list-row" data-type="hash">
-<div class="row-icon">
-<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-</div>
-<div class="row-text">
-<span class="row-title">Fix Boot Hash</span>
-<span class="row-sub">Repair abnormal boot hash</span>
-</div>
-<svg class="row-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
-</button>
 <button class="list-row" data-type="hide">
 <div class="row-icon">
 <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" x2="23" y1="1" y2="23"></line></svg>
@@ -547,6 +770,18 @@
 </div>
 </div>
 </div>
+<div class="overview-confirm-backdrop" id="overview-aid-confirm" aria-hidden="true">
+<div class="overview-confirm-card" role="dialog" aria-modal="true" aria-labelledby="overview-aid-confirm-title">
+<div class="overview-confirm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+<strong id="overview-aid-confirm-title">Restart Android now?</strong>
+<p>Android restarts without a full reboot so apps load the new Android ID. Root and modules stay active.</p>
+<div class="overview-confirm-warning">All open apps close and the screen goes dark for about 30 seconds. Save your work first.</div>
+<div class="overview-confirm-actions">
+<button type="button" id="overview-aid-confirm-cancel">Cancel</button>
+<button type="button" id="overview-aid-confirm-action">Restart now</button>
+</div>
+</div>
+</div>
 <div aria-labelledby="reset-ui-title" aria-modal="true" class="reset-confirm hidden" id="reset-ui-confirm" role="dialog">
 <div class="reset-confirm-card">
 <div class="reset-confirm-icon">
@@ -570,14 +805,9 @@
 <button aria-label="Close" class="backup-confirm-close" id="backup-confirm-close" type="button">×</button>
 </div>
 <p class="backup-confirm-warning">Changes are non-reversible. Please check everything before clicking on restore button.</p>
-<div aria-label="Restore destinations" class="backup-restore-scope">
-<div class="backup-scope-item"><span class="backup-scope-icon">UI</span><div><strong>Interface preferences</strong><small>Restores saved UI settings</small></div></div>
-<div class="backup-scope-item"><span class="backup-scope-icon">BB</span><div><strong>Box-Brain configuration</strong><small>Restores included flags and blacklist</small></div></div>
-<div class="backup-scope-item"><span class="backup-scope-icon">PIF</span><div><strong>PIF configuration</strong><small>Restores included PIF files</small></div></div>
-</div>
-<div class="backup-preview-section"><h3>INCOMING INTERFACE SETTINGS</h3><div class="backup-preview-list" id="backup-preview-settings"></div></div>
-<div class="backup-preview-section"><h3>INCOMING MODULE SETTINGS</h3><div class="backup-preview-list" id="backup-preview-flags"></div></div>
-<div class="backup-preview-section"><h3>BLACKLISTED APP LIST</h3><div class="backup-preview-list" id="backup-preview-blacklist"></div></div>
+<div class="backup-preview-section"><h3>FILES TO BE RESTORED</h3><div class="backup-preview-list" id="backup-preview-settings"></div></div>
+<div class="backup-preview-section"><h3>MODULE INVENTORY · MISSING / VERSION DIFFERENCES</h3><div class="backup-preview-list" id="backup-preview-flags"></div></div>
+<div class="backup-preview-section"><h3>RESTORE SUMMARY</h3><div class="backup-preview-list" id="backup-preview-blacklist"></div></div>
 <div class="backup-confirm-actions">
 <button class="backup-confirm-button secondary" id="backup-restore-cancel" type="button">Cancel</button>
 <button class="backup-confirm-button primary" id="backup-restore-confirm" type="button">Restore backup</button>
@@ -606,7 +836,7 @@
 </div>
 </div>
 <script src="TRANSLATIONS/meow.js"></script>
-<script src="script.js?v=4"></script>
+<script src="script.js?v=9"></script>
 <script>
   function broadcastLangChange(lang) { var iframe=document.getElementById('active-iframe'); if(iframe&&iframe.contentWindow) iframe.contentWindow.postMessage({type:'ibLangChange',lang:lang},'*'); }
   </script>

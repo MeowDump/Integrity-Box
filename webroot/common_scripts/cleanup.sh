@@ -1,4 +1,28 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
+
 F="/data/adb/tricky_store/keybox.xml"
 T="/data/adb/tricky_store/keybox.xml.tmp"
 L="/data/adb/Box-Brain/Integrity-Box-Logs/remove.log"
@@ -89,6 +113,8 @@ mv "$T" "$F"
 	disable_conflict /data/adb/modules_update/specter # conflict
 	disable_conflict /data/adb/modules/Yurikey # conflict
 	disable_conflict /data/adb/modules_update/Yurikey # conflict
+	disable_conflict /data/adb/modules/duck-toolbox # conflict
+	disable_conflict /data/adb/modules_update/duck-toolbox # conflict
 	delete_if_exist /data/adb/modules_update/integrity-box/hash
 	delete_if_exist /data/adb/modules_update/integrity-box/credits.md
 	delete_if_exist /data/adb/modules_update/integrity-box/acknowledgement.md
@@ -102,7 +128,7 @@ mv "$T" "$F"
 	delete_if_exist /data/adb/modules/integrity-box/pif.prop
 	delete_if_exist /data/adb/modules/integrity-box/pif.json
 	delete_if_exist /data/adb/modules/integrity-box/toolkit/legacy.prop
-	delete_if_exist /data/adb/modules/integrity-box/toolkit/pixelify.prop
+	delete_if_exist /data/adb/modules/integrity-box/toolkit/Addon.zip
 	delete_if_exist /data/adb/modules/integrity-box/PIXEL_LATEST_HTML
 	delete_if_exist /data/adb/modules/integrity-box/PIXEL_OTA_HTML
 	delete_if_exist /data/adb/modules/integrity-box/PIXEL_VERSIONS_HTML
@@ -110,7 +136,9 @@ mv "$T" "$F"
 	delete_if_exist /data/adb/modules/integrity-box/pixelprop
 	delete_if_exist /data/adb/pif.prop
 	delete_if_exist /data/adb/service.d/package.sh
+	delete_if_exist /data/local/tmp/dialerlog
 	delete_if_exist /data/adb/pif.json
+	delete_if_exist /data/adb/integrity-box
 	delete_if_exist /data/local/tmp/keybox_scan.log
 	delete_if_exist /data/local/tmp/keybox_runner.log
 	delete_if_exist /data/adb/modules/integrity-box/consent.sh
@@ -122,11 +150,10 @@ mv "$T" "$F"
     echo " "
 } >> "$L" 2>&1
 
-# Always strong
-if [ -d "/data/adb/modules/tricky_store/zygisk" ]; then
+# CONFLICT (Always Strong)
+if [ -d "/data/adb/modules_update/tricky_store/zygisk" ] ||
+   [ -d "/data/adb/modules/tricky_store/zygisk" ]; then
     touch "/data/adb/modules/tricky_store/disable"
-elif [ -d "/data/adb/modules_update/tricky_store/zygisk" ]; then
-    touch "/data/adb/modules_update/tricky_store/disable"
 fi
 
 exit 0

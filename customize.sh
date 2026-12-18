@@ -1,4 +1,27 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
 
 MODDIR="${0%/*}"
 FLAG="/data/adb/Box-Brain"
@@ -7,7 +30,6 @@ INSTALL_LOG="$LOG_DIR/Installation.log"
 LOG_FILE="$LOG_DIR/DeviceType.log"
 SCRIPT="$MODPATH/webroot/common_scripts"
 MEOW="/data/adb/modules/integrity-box"
-BRAND=$(getprop ro.product.system.brand)
 TRICKY="/data/adb/tricky_store"
 BOOT="/data/adb/service.d"
 
@@ -97,6 +119,7 @@ tricky_box() {
   rm -rf "$MODPATH/lib"
 
   debug " ✦ Libraries installed successfully"
+  debug " "
 }
 
 update_boot_scripts() {
@@ -116,6 +139,10 @@ update_boot_scripts() {
         fi
     done
 
+    for dir in "$BOOT" /data/adb/post-fs-data.d; do
+        mkdir -p "$dir" && cp -f "$src/box_bootloop_saver.sh" "$dir/box_bootloop_saver.sh" && chmod 755 "$dir/box_bootloop_saver.sh" || debug " ✗ Failed to install Bootloop Saver"
+    done
+
     return 0
 }
 
@@ -126,7 +153,7 @@ generate_hosts_block() {
 
     mkdir -p "$MODPATH/system/etc" || return 1
 
-    if [ -f "$HOSTS_SOURCE" ]; then
+    if [ -f "$HOSTS_SOURCE" ] && [ "$(head -n 1 "$HOSTS_SOURCE")" != "# Integrity Box ad block" ]; then
         awk '
         {
             remove = 0
@@ -169,7 +196,6 @@ manage_safemode() {
     ui_print " "
     ui_print "  Volume Up   : Enable Safemode"
     ui_print "  Volume Down : Disable Safemode"
-    ui_print "  No key press within 60 seconds: Enable by default"
     ui_print " "
     ui_print "  Press a volume key to make your choice..."
     ui_print " "
@@ -190,6 +216,102 @@ manage_safemode() {
         debug " ✦ Volume Down pressed: safemode disabled"
     else
         touch "$FLAG/safemode" 2>/dev/null
+    fi
+}
+
+bootloop_saver_help() {
+    debug " ✦ Bootloop Saver is enabled. If your device ever"
+    debug "   gets stuck in a bootloop, press the same volume"
+    debug "   key twice while it boots (or the power / assistant"
+    debug "   key 3 times if a volume key is broken). Every"
+    debug "   module gets disabled and the device reboots"
+    debug " "
+}
+
+manage_bootloop_saver() {
+    local timeout_seconds=60 line
+
+    if [ -f "$FLAG/bootloop_saver" ]; then
+        touch "$FLAG/.bootloop_prompted" 2>/dev/null
+        bootloop_saver_help
+        return 0
+    fi
+
+    # Asked once already and the user said no: don't ask on every update
+    if [ -f "$FLAG/.bootloop_prompted" ]; then
+        debug " ✦ Bootloop Saver is off, you can enable it in WebUI settings"
+        return 0
+    fi
+    touch "$FLAG/.bootloop_prompted" 2>/dev/null
+
+    ui_print "----------------------------------------"
+    ui_print "      Bootloop Saver Configuration"
+    ui_print "----------------------------------------"
+    ui_print " "
+    ui_print "  Bootloop Saver rescues your device if a"
+    ui_print "  module ever causes a bootloop. While the"
+    ui_print "  device boots, press the same volume key"
+    ui_print "  twice (or the power / assistant key 3 times)"
+    ui_print "  and every module gets disabled"
+    ui_print " "
+    ui_print "  You can always enable or disable it"
+    ui_print "  later through the WebUI"
+    ui_print " "
+    ui_print "  Volume Up   : Enable Bootloop Saver"
+    ui_print "  Volume Down : Keep it disabled"
+    ui_print " "
+    ui_print "  Press a volume key to make your choice..."
+    ui_print " "
+    ui_print "----------------------------------------"
+    read -r -t "$timeout_seconds" line < <(getevent -ql | awk '/KEY_VOLUME/ && /DOWN/ {print; exit}')
+
+    if [ $? -eq 142 ]; then
+        debug " ✦ Timeout: Bootloop Saver stays disabled"
+        return 0
+    fi
+
+    if echo "$line" | grep -q "KEY_VOLUMEUP"; then
+        touch "$FLAG/bootloop_saver" 2>/dev/null
+        debug " ✦ Volume Up pressed: Bootloop Saver enabled"
+        bootloop_saver_help
+    elif echo "$line" | grep -q "KEY_VOLUMEDOWN"; then
+        debug " ✦ Volume Down pressed: Bootloop Saver disabled"
+    fi
+}
+
+manage_adblock() {
+    local timeout_seconds=60 line
+
+    touch "$FLAG/.adblock_prompted" 2>/dev/null
+
+    ui_print "----------------------------------------"
+    ui_print "        Ad Block Configuration"
+    ui_print "----------------------------------------"
+    ui_print " "
+    ui_print "  Ad blocking blocks ads and trackers"
+    ui_print "  system-wide using the AdAway hosts list"
+    ui_print " "
+    ui_print "  You can always enable or disable it"
+    ui_print "  and choose another list later through the WebUI"
+    ui_print " "
+    ui_print "  Volume Up   : Enable Ad Blocking"
+    ui_print "  Volume Down : Disable Ad Blocking"
+    ui_print " "
+    ui_print "  Press a volume key to make your choice..."
+    ui_print " "
+    ui_print "----------------------------------------"
+    read -r -t "$timeout_seconds" line < <(getevent -ql | awk '/KEY_VOLUME/ && /DOWN/ {print; exit}')
+
+    if [ $? -eq 142 ]; then
+        debug " ✦ Timeout: ad blocking disabled by default"
+        return 0
+    fi
+
+    if echo "$line" | grep -q "KEY_VOLUMEUP"; then
+        touch "$FLAG/adblock" "$FLAG/adblock_adaway" 2>/dev/null
+        debug " ✦ Volume Up pressed: ad blocking enabled"
+    elif echo "$line" | grep -q "KEY_VOLUMEDOWN"; then
+        debug " ✦ Volume Down pressed: ad blocking disabled"
     fi
 }
 
@@ -397,11 +519,52 @@ enable_recommended_settings() {
     touch "$FLAG/keyswitch"
     touch "$FLAG/wait"
     touch "$FLAG/autopilot"
-    touch "$FLAG/auto-key"
+    touch "$FLAG/action_exec"
     touch "$FLAG/force-reset"
     touch "$FLAG/PIF/skip_json"
     touch "$FLAG/PIF/skip_key"
     touch "$FLAG/PIF/advanced"
+}
+
+request_hot_install() {
+    local f reason=""
+
+    [ "$KSU_HAS_HOT_INSTALL" = "true" ] || return 0
+    [ -f "$MEOW/service.sh" ] || return 0
+    [ "$MEOW" != "$MODPATH" ] || return 0
+    [ -f "$MODPATH/hotinstall.sh" ] || return 0
+
+    for f in classes.dex libTrickyStoreOSS.so inject daemon attestation.dex; do
+        if [ -e "$MODPATH/$f" ] || [ -e "$MEOW/$f" ]; then
+            cmp -s "$MODPATH/$f" "$MEOW/$f" || reason="$f"
+        fi
+    done
+
+    if [ -f "$MODPATH/system/etc/hosts" ] && ! cmp -s "$MODPATH/system/etc/hosts" "$MEOW/system/etc/hosts"; then
+        debug " ✦ Ad block hosts will apply on next reboot"
+    fi
+
+    for dir in zygisk system; do
+        [ -d "$MODPATH/$dir" ] || [ -d "$MEOW/$dir" ] || continue
+        if [ "$(cd "$MODPATH/$dir" 2>/dev/null && find . -type f ! -path ./etc/hosts | sort)" != "$(cd "$MEOW/$dir" 2>/dev/null && find . -type f ! -path ./etc/hosts | sort)" ]; then
+            reason="$dir"
+            continue
+        fi
+        [ "$dir" = system ] && continue
+        for f in "$MODPATH/$dir"/*; do
+            [ -f "$f" ] || continue
+            cmp -s "$f" "$MEOW/$dir/${f##*/}" || reason="$dir"
+        done
+    done
+
+    if [ -n "$reason" ]; then
+        debug " ✦ Reboot required to load the updated ${reason}"
+        return 0
+    fi
+
+    export MODULE_HOT_INSTALL_REQUEST=true
+    export MODULE_HOT_RUN_SCRIPT=hotinstall.sh
+    debug " ✦ Hot install: Enjoy, No need to reboot"
 }
 
 display_footer() {
@@ -417,6 +580,23 @@ display_footer() {
     debug " "
 }
 
+preserve_system_dir() {
+    [ -d "$MEOW/system" ] || return 0
+    [ "$MEOW" = "$MODPATH" ] && return 0
+    mkdir -p "$MODPATH/system" || return 1
+    cp -af "$MEOW/system/." "$MODPATH/system/" 2>/dev/null || debug " ✘ Could not preserve system directory"
+}
+
+check_host_module() {
+    HOST_CONFLICT=$(ADBLOCK_MODDIR="$MODPATH" sh "$SCRIPT/adblock.sh" other)
+    if [ -n "$HOST_CONFLICT" ]; then
+        debug " ✦ Another host module detected ($HOST_CONFLICT),"
+        debug "    skipping built-in host blocker generation"
+        rm -f "$MODPATH/system/etc/hosts"
+        rmdir "$MODPATH/system/etc" "$MODPATH/system" 2>/dev/null
+    fi
+}
+
 install_module() {
     check_integrity
     prepare_directories
@@ -424,6 +604,8 @@ install_module() {
     check_boot_hash
     setup_environment
     magisk_resetprop_rs
+    preserve_system_dir
+    check_host_module
     cleanup
     setup_blacklist
     setup_status
@@ -445,33 +627,13 @@ echo "
                                                 
                                       
 "
-# Migrate if >v49
-MIGRATE="/data/adb/modules/playintegrityfix"
 
-if [ -d "$MIGRATE/toolkit" ]; then
-    debug " ✦ Migrating files to new MODPATH"
-
-    if [ -f "$MIGRATE/apps.txt" ]; then
-        cp "$MIGRATE/apps.txt" "$MODPATH/apps.txt"
-    fi
-
-    if [ -f "$MIGRATE/custom.pif.prop" ]; then
-        cp "$MIGRATE/custom.pif.prop" "$MODPATH/config.meow"
-    fi
-
-    rm -rf "$MIGRATE"
-    debug " ✦ Migration complete!"
-    debug " "
-    debug "       N O T I C E "
-    debug " ✦ Reboot is mandatory"
-    debug " ✦ Play Integrity can fail anytime"
-    debug " "
-fi
-
-if [ -f "$MEOW/config.meow" ]; then
-    cp "$MEOW/config.meow" "$MODPATH/config.meow"
+if [ -f "$MEOW/custom.pif.prop" ]; then
+    cp "$MEOW/custom.pif.prop" "$MODPATH/integrity.box.prop"
+elif [ -f "$MEOW/integrity.box.prop" ]; then
+    cp "$MEOW/integrity.box.prop" "$MODPATH/integrity.box.prop"
 elif [ ! -f "$MEOW/service.sh" ]; then
-    cp "$MODPATH/toolkit/pixelify.prop" "$MODPATH/config.meow"
+    cp "$MODPATH/toolkit/pixelify.prop" "$MODPATH/integrity.box.prop"
 fi
 
 if [ ! -f "$FLAG/integrity_box_ui_settings" ]; then
@@ -479,49 +641,70 @@ if [ ! -f "$FLAG/integrity_box_ui_settings" ]; then
 fi
 
 [ -d "$TRICKY/keys" ] && rm -rf "$TRICKY/keys"
-#PATCH_DATE="$(cat "$FLAG/patch.txt" 2>/dev/null)"
-#[ -z "$PATCH_DATE" ] && PATCH_DATE="$(date '+%Y-%m-05')"
-#echo "all=$PATCH_DATE" > "$TRICKY/security_patch.txt"
+printf '%s\n' "2026-12-05" > "$FLAG/patch.txt"
+printf 'all=%s\n' "$(cat "$FLAG/patch.txt")" > "$TRICKY/security_patch.txt"
  
 install_module
+rm -f "$FLAG/adblock_apps" "$FLAG/adblock_clean_hosts"
+rm -f "$FLAG/auto-key" "$FLAG/auto-action" "$FLAG/AutoPilot/auto-key" "$FLAG/AutoPilot/auto-action"
 
 # Fresh Installation 
 if [ ! -f "$MEOW/service.sh" ]; then
     enable_recommended_settings
     boot_configuration
     detect_rom
+    manage_adblock
+    manage_bootloop_saver
     release_source
-    
-    if [ -z "$(ls -A "$FLAG/PIF" 2>/dev/null)" ] || [ "$BRAND" != "google" ]; then
-       touch "$FLAG/PIF/bluejay"
-    fi
 
     sed -i 's/^description=.*/description=> ᴄᴏɴꜰɪɢᴜʀᴇ ᴛʜᴇ ᴍᴏᴅᴜʟᴇ ʙᴇʜᴀᴠɪᴏᴜʀ ʙᴇꜰᴏʀᴇ ʀᴇʙᴏᴏᴛɪɴɢ ʙʏ ᴏᴘᴇɴɪɴɢ ᴛʜᴇ ᴡᴇʙᴜɪ/' "$MEOW/module.prop"
 else
-    sed -i 's/^description=.*/description=> Fun Fact: You can pass play integrity without OMK, tricky store or tee simulator module/' "$MODPATH/module.prop"
-fi
-
-if [ ! -d "/data/adb/modules/ksu-hosts" ] &&
-   [ ! -d "/data/adb/modules_update/ksu-hosts" ] &&
-   [ ! -d "/data/adb/modules/systemless-hosts-KernelSU-module" ] &&
-   [ ! -d "/data/adb/modules_update/systemless-hosts-KernelSU-module" ] &&
-   [ ! -d "/data/adb/modules/Re-Malwack" ] &&
-   [ ! -d "/data/adb/modules_update/Re-Malwack" ] &&
-   [ ! -d "/data/adb/modules/bindhosts" ] &&
-   [ ! -d "/data/adb/modules_update/bindhosts" ]; then
-
-    if [ -f "/data/adb/magisk/magisk" ] || [ -d "/data/adb/magisk" ]; then
-        generate_hosts_block
-    elif [ -d "/data/adb/metamodule" ]; then
-        generate_hosts_block
+    sed -i 's/^description=.*/description=> Fun Fact: You can pass play integrity without OMK, tricky store or tee simulator/' "$MODPATH/module.prop"
+    if [ ! -f "$FLAG/.adblock_prompted" ]; then
+        if [ -f "$FLAG/adblock" ]; then
+            touch "$FLAG/.adblock_prompted" 2>/dev/null
+        else
+            manage_adblock
+        fi
     fi
-
+    manage_bootloop_saver
 fi
 
-if [ -x "/data/adb/magisk/magisk" ]; then
-    ADDON_ZIP="$MODPATH/toolkit/Addon.zip"
+if [ -n "$HOST_CONFLICT" ]; then
+    [ -f "$FLAG/adblock" ] && debug " ✦ Ad block skipped, $HOST_CONFLICT already provides a hosts file"
+elif [ ! -f "$FLAG/adblock" ]; then
+    rm -f "$MODPATH/system/etc/hosts"
+    rmdir "$MODPATH/system/etc" "$MODPATH/system" 2>/dev/null
+else
+    mkdir -p "$MODPATH/system/etc"
+    if [ "$MEOW" != "$MODPATH" ] && [ "$(head -n 1 "$MEOW/system/etc/hosts" 2>/dev/null)" = "# Integrity Box ad block" ]; then
+        # Update or hot install: keep the hosts file the user already has.
+        # No download and no rebuild, the Action button refreshes it later.
+        if cmp -s "$MEOW/system/etc/hosts" "$MODPATH/system/etc/hosts" || cp -af "$MEOW/system/etc/hosts" "$MODPATH/system/etc/hosts"; then
+            debug " ✦ Ad block hosts has been updated!"
+        else
+            debug " ✗ Could not copy the ad block hosts, press the Action button after reboot"
+        fi
+    else
+        if [ ! -s "$FLAG/adblock_hosts" ]; then
+            debug " ✦ Downloading $(sh "$SCRIPT/adblock.sh" name) hosts, large lists can take a minute..."
+            ADBLOCK_ANNOUNCED=1 sh "$SCRIPT/adblock.sh" fetch 2>&1 | tee -a "$INSTALL_LOG"
+        fi
+        if [ -s "$FLAG/adblock_hosts" ]; then
+            debug " ✦ Building ad block hosts, please wait..."
+        fi
+        if [ -s "$FLAG/adblock_hosts" ] && ADBLOCK_MODDIR="$MODPATH" sh "$SCRIPT/adblock.sh" apply && [ "$(head -n 1 "$MODPATH/system/etc/hosts" 2>/dev/null)" = "# Integrity Box ad block" ]; then
+            debug " ✦ Ad block hosts generated"
+        else
+            [ -f "$MODPATH/system/etc/hosts" ] || generate_hosts_block
+            debug " ✗ Ad block hosts not generated, press the Action button after reboot"
+        fi
+    fi
+fi
+
+if [ -z "$HOST_CONFLICT" ] && [ -x "/data/adb/magisk/magisk" ] && ! grep -qs '^author=integrity-box' /data/adb/modules/hosts/module.prop /data/adb/modules_update/hosts/module.prop; then
     debug " ✦ Installing addon assistant"
-    /data/adb/magisk/magisk --install-module "$ADDON_ZIP" >/dev/null 2>&1
+    /data/adb/magisk/magisk --install-module "$MODPATH/toolkit/Addon.zip" >/dev/null 2>&1
 fi
 
 # Zygiskless installation 
@@ -542,13 +725,10 @@ if [ -d "$MODPATH/zygisk" ]; then
     . $MODPATH/common_setup.sh
 fi
 
-# Clean up any leftover files from previous deprecated methods
-rm -f /data/data/com.google.android.gms/cache/custom.pif.prop /data/data/com.google.android.gms/custom.pif.prop \
-    /data/data/com.google.android.gms/cache/config.meow /data/data/com.google.android.gms/config.meow
-
 # Remove flag from /sdcard to avoid detection 
 [ -f /sdcard/zygisk ] || [ -d /sdcard/zygisk ] && rm -rf /sdcard/zygisk
 
+request_hot_install
 display_footer
-exit 0
+[ "$MODULE_HOT_INSTALL_REQUEST" = "true" ] || exit 0
 

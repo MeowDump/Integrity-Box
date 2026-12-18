@@ -6,6 +6,8 @@ org.frknkrc44.hma_oss
 bin.mt.plus
 ch.protonvpn.android
 com.android.chrome
+com.axis.mobile
+com.naviapp
 com.google.android.apps.docs
 com.google.android.apps.photos
 com.google.android.contactkeys
