@@ -314,6 +314,19 @@ base_hosts() {
     printf "\n0.0.0.0 protectt.ai\n0.0.0.0 t7.protectt.ai\n"
 }
 
+set_system_ctx() {
+    local base="$1"
+    for dir in "$base/system" "$base/system/etc"; do
+        [ -d "$dir" ] || continue
+        chmod 755 "$dir" 2>/dev/null || true
+        chcon u:object_r:system_file:s0 "$dir" 2>/dev/null || true
+    done
+    if [ -f "$base/system/etc/hosts" ]; then
+        chmod 644 "$base/system/etc/hosts" 2>/dev/null || true
+        chcon u:object_r:system_file:s0 "$base/system/etc/hosts" 2>/dev/null || true
+    fi
+}
+
 write_hosts() {
     target="$MEOW/system/etc/hosts"
     tmp="$target.tmp"
@@ -328,8 +341,7 @@ write_hosts() {
     else
         mv -f "$tmp" "$target" || { rm -f "$tmp"; return 1; }
     fi
-    chmod 644 "$target"
-    chcon u:object_r:system_file:s0 "$target" 2>/dev/null
+    set_system_ctx "$MEOW"
     mirror_hosts
     return 0
 }
@@ -341,10 +353,12 @@ mirror_hosts() {
         rm -f "$copy"
         return 0
     fi
-    cmp -s "$MEOW/system/etc/hosts" "$copy" && return 0
+    if cmp -s "$MEOW/system/etc/hosts" "$copy"; then
+        set_system_ctx "$CONTENT"
+        return 0
+    fi
     mkdir -p "$CONTENT/system/etc" && cat "$MEOW/system/etc/hosts" > "$copy" || return 0
-    chmod 644 "$copy"
-    chcon u:object_r:system_file:s0 "$copy" 2>/dev/null
+    set_system_ctx "$CONTENT"
     return 0
 }
 
@@ -509,6 +523,7 @@ apply() {
     if [ -f "$FLAG/adblock" ] && [ -s "$CACHE" ] && [ "$other" -eq 0 ]; then
         if up_to_date; then
             log "Hosts file is up to date, not rebuilt ($MEOW)"
+            set_system_ctx "$MEOW"
             mirror_hosts
             sync_addon
             return 0
