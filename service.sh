@@ -186,6 +186,7 @@ wait_for_boot
 
 sh "$SCRIPT/adblock.sh" sync >/dev/null 2>&1
 sh "$SCRIPT/adblock.sh" bind >/dev/null 2>&1
+sh "$SCRIPT/adblock.sh" apps-apply >/dev/null 2>&1 || true
 
 # Rename twrp folder to avoid root detection
 {

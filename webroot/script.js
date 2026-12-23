@@ -1509,6 +1509,11 @@ function systemSettingsEls(){
     exImport:document.getElementById("overview-adblock-exclusions-import"),
     exExport:document.getElementById("overview-adblock-exclusions-export"),
     exFile:document.getElementById("overview-adblock-exclusions-file"),
+    appExRow:document.getElementById("overview-adblock-app-exclusions-row"),
+    appExPanel:document.getElementById("overview-adblock-app-exclusions"),
+    appExCount:document.getElementById("overview-adblock-app-exclusions-count"),
+    appExInput:document.getElementById("overview-adblock-app-exclusions-input"),
+    appExSave:document.getElementById("overview-adblock-app-exclusions-save"),
     aidState:document.getElementById("overview-aid-state"),
     aidInput:document.getElementById("overview-aid-input"),
     aidRandom:document.getElementById("overview-aid-random"),
@@ -1537,6 +1542,10 @@ function renderSystemSettings(){
   e.exRow?.classList.toggle("hidden",!st.adblock);
   if(!st.adblock){e.exPanel?.classList.add("hidden");e.exRow?.setAttribute("aria-expanded","false")}
   if(e.exCount)e.exCount.textContent=st.exclusions?String(st.exclusions):"None";
+  e.appExRow?.classList.toggle("hidden",!st.adblock);
+  if(!st.adblock){e.appExPanel?.classList.add("hidden");e.appExRow?.setAttribute("aria-expanded","false")}
+  const appExTotal=st.ab?st.ab.appsExcluded:st.appExclusions;
+  if(e.appExCount)e.appExCount.textContent=appExTotal?`${appExTotal} ${appExTotal===1?"app":"apps"}`:"None";
   renderAdblockStatus(e,st);
   e.radios.forEach(r=>{r.checked=r.value===st.list});
   if(e.photos&&!e.photos.disabled)e.photos.checked=st.photos;
@@ -1567,7 +1576,7 @@ function renderAdblockStatus(e,st){
 async function syncSystemSettings(){
   const seq=++systemSettings.seq;
   const ids=Object.keys(ADBLOCK_LISTS);
-  const cmd=`B=${shellQuote(BOXBRAIN)}; P=${shellQuote(SYSTEM_PROP)}; for f in rkp autopilot bootloop_saver adblock safemode ${ids.map(id=>"adblock_"+id).join(" ")}; do if [ -e "$B/$f" ]; then echo "$f=1"; else echo "$f=0"; fi; done; printf 'photos=%s\\n' "$(grep -m1 '^spoofPhotos=' "$P" 2>/dev/null | cut -d= -f2- | tr -d '\\r')"; printf 'hash=%s\\n' "$(cat "$B/hash.txt" 2>/dev/null | tr -d '\\r\\n')"; printf 'exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_exclusions" 2>/dev/null)"; sh ${shellQuote(ADBLOCK_SCRIPT)} status 2>/dev/null | sed 's/^/ab_/'`;
+  const cmd=`B=${shellQuote(BOXBRAIN)}; P=${shellQuote(SYSTEM_PROP)}; for f in rkp autopilot bootloop_saver adblock safemode ${ids.map(id=>"adblock_"+id).join(" ")}; do if [ -e "$B/$f" ]; then echo "$f=1"; else echo "$f=0"; fi; done; printf 'photos=%s\\n' "$(grep -m1 '^spoofPhotos=' "$P" 2>/dev/null | cut -d= -f2- | tr -d '\\r')"; printf 'hash=%s\\n' "$(cat "$B/hash.txt" 2>/dev/null | tr -d '\\r\\n')"; printf 'exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_exclusions" 2>/dev/null)"; printf 'app_exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_app_exclusions" 2>/dev/null)"; sh ${shellQuote(ADBLOCK_SCRIPT)} status 2>/dev/null | sed 's/^/ab_/'`;
   try{
     const v={};
     (await runShell(cmd)).split("\n").forEach(line=>{const i=line.indexOf("=");if(i>0)v[line.slice(0,i)]=line.slice(i+1).trim()});
@@ -1575,8 +1584,8 @@ async function syncSystemSettings(){
     systemSettings.state={
       rkp:v.rkp==="1",autopilot:v.autopilot==="1",bootloop:v.bootloop_saver==="1",adblock:v.adblock==="1",safemode:v.safemode==="1",
       list:ids.find(id=>v["adblock_"+id]==="1")||"",
-      photos:v.photos==="1",hash:v.hash||"",exclusions:parseInt(v.exclusions,10)||0,
-      ab:{conflict:v.ab_conflict||"",generated:parseInt(v.ab_generated,10)||0,active:parseInt(v.ab_active,10)||0,current:v.ab_current==="1"}
+      photos:v.photos==="1",hash:v.hash||"",exclusions:parseInt(v.exclusions,10)||0,appExclusions:parseInt(v.app_exclusions,10)||0,
+      ab:{conflict:v.ab_conflict||"",generated:parseInt(v.ab_generated,10)||0,active:parseInt(v.ab_active,10)||0,current:v.ab_current==="1",appsExcluded:parseInt(v.ab_apps_excluded,10)||0,appsMounted:parseInt(v.ab_apps_mounted,10)||0,appsWatcher:v.ab_apps_watcher==="1"}
     };
     renderSystemSettings();
   }catch(error){
@@ -1975,8 +1984,8 @@ function initSystemSettings(){
     await runShell(domains.length?`mkdir -p ${B} && printf '%s\\n' ${domains.map(shellQuote).join(" ")} > ${exFile}`:`rm -f ${exFile}`);
     const result=systemSettings.state?.adblock?await runAdblock("regenerate"):null;
     if(e.exInput)e.exInput.value=domains.join("\n");
-    return result||{message:message||"Exclusions saved"};
-  },null,"Could not save exclusions");
+    return result||{message:message||"Domain exclusions saved"};
+  },null,"Could not save domain exclusions");
   e.exSave?.addEventListener("click",()=>{
     const domains=[...new Set((e.exInput?.value||"").split(/[\s,]+/).map(v=>v.trim().toLowerCase()).filter(Boolean))];
     if(domains.some(d=>!exValid.test(d)))return popup("Some lines are not valid domains","error");
@@ -2017,6 +2026,25 @@ function initSystemSettings(){
     }finally{
       e.exExport.disabled=false;
     }
+  });
+  const appExFile=shellQuote(`${BOXBRAIN}/adblock_app_exclusions`);
+  e.appExRow?.addEventListener("click",async()=>{
+    const open=!isSectionOpen(e.appExPanel);
+    if(open&&e.appExInput){try{e.appExInput.value=(await runShell(`cat ${appExFile} 2>/dev/null; true`)).trim()}catch{}}
+    setSectionOpen(e.appExPanel,open);
+    e.appExRow.setAttribute("aria-expanded",String(open));
+  });
+  const pkgValid=/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/;
+  const saveAppExclusions=(control,pkgs,message)=>systemSettingsAction(control,async()=>{
+    await runShell(pkgs.length?`mkdir -p ${B} && printf '%s\\n' ${pkgs.map(shellQuote).join(" ")} > ${appExFile}`:`rm -f ${appExFile}`);
+    await runShell(`sh ${shellQuote(ADBLOCK_SCRIPT)} apps-apply 2>&1; true`,30000);
+    if(e.appExInput)e.appExInput.value=pkgs.join("\n");
+    return {message:message||"App exclusions saved"};
+  },null,"Could not save app exclusions");
+  e.appExSave?.addEventListener("click",()=>{
+    const pkgs=[...new Set((e.appExInput?.value||"").split(/[\s,]+/).map(v=>v.trim()).filter(Boolean))];
+    if(pkgs.some(p=>!pkgValid.test(p)))return popup("Some lines are not valid package names","error");
+    saveAppExclusions(e.appExSave,pkgs);
   });
   e.radios.forEach(radio=>radio.addEventListener("change",()=>{
     if(!radio.checked)return;

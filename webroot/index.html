@@ -31,7 +31,7 @@
 <title>Integrity Box</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="style.css?v=9" rel="stylesheet"/>
+<link href="style.css?v=10" rel="stylesheet"/>
 <script>
   (function(){
     try{
@@ -388,19 +388,29 @@
     </label>
   </div>
   <button type="button" class="overview-select-row hidden" id="overview-adblock-exclusions-row" aria-expanded="false" aria-controls="overview-adblock-exclusions">
-    <span class="overview-select-copy"><small>Exclusions</small><strong id="overview-adblock-exclusions-count">None</strong></span>
+    <span class="overview-select-copy"><small>Domain exclusion</small><strong id="overview-adblock-exclusions-count">None</strong></span>
     <span class="overview-select-chevron"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
   </button>
   <div class="overview-adblock-exclusions hidden" id="overview-adblock-exclusions">
     <p>Domains listed here are never blocked. Add one per line, or use *.example.com to allow all subdomains.</p>
-    <textarea id="overview-adblock-exclusions-input" class="overview-exclusions-input" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-label="Exclusions"></textarea>
-    <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-save">Save exclusions</button>
+    <textarea id="overview-adblock-exclusions-input" class="overview-exclusions-input" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-label="Domain exclusions"></textarea>
+    <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-save">Save domain exclusions</button>
     <div class="overview-ex-actions">
       <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-import">Import backup</button>
       <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-export">Export backup</button>
     </div>
     <p class="overview-ex-hint">Import accepts an AdAway backup (.json) or a plain list of domains. Export saves an AdAway compatible file to internal storage.</p>
     <input type="file" id="overview-adblock-exclusions-file" accept=".json,.txt,application/json,text/plain" hidden>
+  </div>
+  <button type="button" class="overview-select-row hidden" id="overview-adblock-app-exclusions-row" aria-expanded="false" aria-controls="overview-adblock-app-exclusions">
+    <span class="overview-select-copy"><small>App exclusion</small><strong id="overview-adblock-app-exclusions-count">None</strong></span>
+    <span class="overview-select-chevron"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </button>
+  <div class="overview-adblock-exclusions hidden" id="overview-adblock-app-exclusions">
+    <p>Apps listed here bypass ad blocking. All other apps stay protected. Add one package name per line.</p>
+    <textarea id="overview-adblock-app-exclusions-input" class="overview-exclusions-input" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="com.example.app" aria-label="App exclusion packages"></textarea>
+    <button type="button" class="overview-patch-save" id="overview-adblock-app-exclusions-save">Save app exclusions</button>
+    <p class="overview-ex-hint">Changes apply immediately to running and newly started apps. No reboot needed.</p>
   </div>
 </section>
 <section class="overview-panel overview-rkp-panel" aria-labelledby="overview-photos-title">
@@ -836,7 +846,7 @@
 </div>
 </div>
 <script src="TRANSLATIONS/meow.js"></script>
-<script src="script.js?v=9"></script>
+<script src="script.js?v=10"></script>
 <script>
   function broadcastLangChange(lang) { var iframe=document.getElementById('active-iframe'); if(iframe&&iframe.contentWindow) iframe.contentWindow.postMessage({type:'ibLangChange',lang:lang},'*'); }
   </script>
