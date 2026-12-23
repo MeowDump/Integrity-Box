@@ -60,7 +60,7 @@ else
     $PROP_WAIT sys.boot_completed 0
 fi
 
-# •••• EARLY BOOT PROPS ••••
+# â€¢â€¢â€¢â€¢ EARLY BOOT PROPS â€¢â€¢â€¢â€¢
 check_and_set_prop "ro.boot.vbmeta.device_state" "locked"
 check_and_set_prop "vendor.boot.vbmeta.device_state" "locked"
 check_and_set_prop "ro.boot.verifiedbootstate" "green"
@@ -186,6 +186,7 @@ wait_for_boot
 
 sh "$SCRIPT/adblock.sh" sync >/dev/null 2>&1
 sh "$SCRIPT/adblock.sh" bind >/dev/null 2>&1
+sh "$SCRIPT/adblock.sh" apps-apply >/dev/null 2>&1 || true
 
 # Rename twrp folder to avoid root detection
 {
