@@ -172,6 +172,9 @@ generate_hosts_block() {
     printf "\n0.0.0.0 protectt.ai\n0.0.0.0 t7.protectt.ai\n" >> "$TMP_HOSTS" || return 1
 
     mv "$TMP_HOSTS" "$HOSTS_TARGET" || return 1
+    chmod 755 "$MODPATH/system" "$MODPATH/system/etc" 2>/dev/null || true
+    chmod 644 "$HOSTS_TARGET" 2>/dev/null || true
+    chcon u:object_r:system_file:s0 "$MODPATH/system" "$MODPATH/system/etc" "$HOSTS_TARGET" 2>/dev/null || true
 
     return 0
 }
@@ -585,6 +588,7 @@ preserve_system_dir() {
     [ "$MEOW" = "$MODPATH" ] && return 0
     mkdir -p "$MODPATH/system" || return 1
     cp -af "$MEOW/system/." "$MODPATH/system/" 2>/dev/null || debug " ✘ Could not preserve system directory"
+    chcon -R u:object_r:system_file:s0 "$MODPATH/system" 2>/dev/null || true
 }
 
 check_host_module() {
@@ -634,6 +638,10 @@ elif [ -f "$MEOW/integrity.box.prop" ]; then
     cp "$MEOW/integrity.box.prop" "$MODPATH/integrity.box.prop"
 elif [ ! -f "$MEOW/service.sh" ]; then
     cp "$MODPATH/toolkit/pixelify.prop" "$MODPATH/integrity.box.prop"
+fi
+if [ -f "$MODPATH/integrity.box.prop" ]; then
+    chmod 644 "$MODPATH/integrity.box.prop" 2>/dev/null || true
+    chcon u:object_r:system_file:s0 "$MODPATH/integrity.box.prop" 2>/dev/null || true
 fi
 
 if [ ! -f "$FLAG/integrity_box_ui_settings" ]; then
@@ -700,6 +708,10 @@ else
             debug " ✗ Ad block hosts not generated, press the Action button after reboot"
         fi
     fi
+    # Reset SELinux labels on overlay dirs created in manager app context (avoids MCS taint bootloops)
+    chmod 755 "$MODPATH/system" "$MODPATH/system/etc" 2>/dev/null || true
+    [ -f "$MODPATH/system/etc/hosts" ] && chmod 644 "$MODPATH/system/etc/hosts" 2>/dev/null || true
+    chcon -R u:object_r:system_file:s0 "$MODPATH/system" 2>/dev/null || true
 fi
 
 if [ -z "$HOST_CONFLICT" ] && [ -x "/data/adb/magisk/magisk" ] && ! grep -qs '^author=integrity-box' /data/adb/modules/hosts/module.prop /data/adb/modules_update/hosts/module.prop; then
