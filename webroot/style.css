@@ -2721,7 +2721,7 @@ html.ui-studio.minimal-all-actions #tab-tools .list-section .list:not(.settings-
 @keyframes ab-pulse{0%,100%{opacity:1}50%{opacity:.25}}
 .overview-adblock-status[data-state="reboot"] .overview-adblock-dot{background:#4da3ff}
 .overview-adblock-status[data-state="error"] .overview-adblock-dot{background:#ff5c5c}
-.overview-adblock-count::before{content:"·";margin-right:6px}
+.overview-adblock-count::before{content:"Â·";margin-right:6px}
 .overview-adblock-exclusions p{margin:0 0 10px;font-size:.68rem;line-height:1.45;color:var(--fg-dim)}
 .overview-exclusions-input{display:block;width:100%;min-height:110px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:11px;background:var(--surface-2);color:var(--fg);font:600 .74rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;outline:none}
 .overview-exclusions-input:focus{border-color:var(--accent-border)}
@@ -2769,8 +2769,8 @@ html:not(.no-animations) .iframe-host-layer{animation:ib-layer-in .2s ease both}
 html:not(.no-animations) .iframe-host-layer.closing{animation:ib-layer-out .18s ease both}
 @keyframes ib-layer-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes ib-layer-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px)}}
-html:not(.no-animations) #overview-adblock-options:not(.hidden),html:not(.no-animations) #overview-adblock-exclusions:not(.hidden),html:not(.no-animations) #overview-aid-apps:not(.hidden),html:not(.no-animations) .logs-file-section:not(.collapsed) .log-files{animation:ib-expand .2s ease both}
-html:not(.no-animations) #overview-adblock-options.ib-collapsing,html:not(.no-animations) #overview-adblock-exclusions.ib-collapsing,html:not(.no-animations) #overview-aid-apps.ib-collapsing,html:not(.no-animations) .logs-file-section.ib-collapsing .log-files{animation:ib-collapse .16s ease both}
+html:not(.no-animations) #overview-adblock-options:not(.hidden),html:not(.no-animations) #overview-adblock-exclusions:not(.hidden),html:not(.no-animations) #overview-adblock-app-exclusions:not(.hidden),html:not(.no-animations) #overview-aid-apps:not(.hidden),html:not(.no-animations) .logs-file-section:not(.collapsed) .log-files{animation:ib-expand .2s ease both}
+html:not(.no-animations) #overview-adblock-options.ib-collapsing,html:not(.no-animations) #overview-adblock-exclusions.ib-collapsing,html:not(.no-animations) #overview-adblock-app-exclusions.ib-collapsing,html:not(.no-animations) #overview-aid-apps.ib-collapsing,html:not(.no-animations) .logs-file-section.ib-collapsing .log-files{animation:ib-collapse .16s ease both}
 @keyframes ib-expand{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes ib-collapse{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px)}}
 html:not(.no-animations) .overview-confirm-backdrop.open .overview-confirm-card,html:not(.no-animations) .backup-confirm-overlay:not([hidden]) .backup-confirm-card{animation:ib-dialog-in .2s ease both}
@@ -2795,7 +2795,7 @@ html.no-animations :is(*,#ib-na#ib-na#ib-na),html.no-animations :is(*,#ib-na#ib-
 #tab-home .m3-view .small-action{height:40px!important;padding:0 18px!important}
 #tab-home .m3-view .log-copy-button,#tab-home .m3-view .scale-reset{height:36px!important;padding:0 16px!important;font-size:.72rem!important}
 #tab-home .m3-view .log-copy-button:disabled,#tab-home .m3-view .overview-patch-save:disabled{opacity:.38!important}
-#tab-home .m3-view #overview-hash-apply,#tab-home .m3-view #overview-aid-apply,#tab-home .m3-view #overview-patch-save,#tab-home .m3-view #overview-aid-now,#tab-home .m3-view #overview-adblock-exclusions-save,#tab-home .m3-view .backup-action:not(.secondary){background:var(--accent)!important;color:var(--m3-on-primary)!important}
+#tab-home .m3-view #overview-hash-apply,#tab-home .m3-view #overview-aid-apply,#tab-home .m3-view #overview-patch-save,#tab-home .m3-view #overview-aid-now,#tab-home .m3-view #overview-adblock-exclusions-save,#tab-home .m3-view #overview-adblock-app-exclusions-save,#tab-home .m3-view .backup-action:not(.secondary){background:var(--accent)!important;color:var(--m3-on-primary)!important}
 #tab-home .m3-view .overview-patch-save.overview-scope-danger{background:var(--m3-error-container)!important;color:var(--m3-on-error-container)!important}
 #tab-home .m3-view .overview-text-button{height:36px;padding:0 14px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--m3-primary)!important;font-size:.74rem!important;font-weight:650!important}
 #tab-home .m3-view .overview-text-button:active{background:rgba(140,196,255,.12)!important}
