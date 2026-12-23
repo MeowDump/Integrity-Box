@@ -60,7 +60,7 @@ else
     $PROP_WAIT sys.boot_completed 0
 fi
 
-# â€¢â€¢â€¢â€¢ EARLY BOOT PROPS â€¢â€¢â€¢â€¢
+# •••• EARLY BOOT PROPS ••••
 check_and_set_prop "ro.boot.vbmeta.device_state" "locked"
 check_and_set_prop "vendor.boot.vbmeta.device_state" "locked"
 check_and_set_prop "ro.boot.verifiedbootstate" "green"
