@@ -2721,7 +2721,7 @@ html.ui-studio.minimal-all-actions #tab-tools .list-section .list:not(.settings-
 @keyframes ab-pulse{0%,100%{opacity:1}50%{opacity:.25}}
 .overview-adblock-status[data-state="reboot"] .overview-adblock-dot{background:#4da3ff}
 .overview-adblock-status[data-state="error"] .overview-adblock-dot{background:#ff5c5c}
-.overview-adblock-count::before{content:"Â·";margin-right:6px}
+.overview-adblock-count::before{content:"·";margin-right:6px}
 .overview-adblock-exclusions p{margin:0 0 10px;font-size:.68rem;line-height:1.45;color:var(--fg-dim)}
 .overview-exclusions-input{display:block;width:100%;min-height:110px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:11px;background:var(--surface-2);color:var(--fg);font:600 .74rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;outline:none}
 .overview-exclusions-input:focus{border-color:var(--accent-border)}
