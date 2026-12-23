@@ -509,7 +509,7 @@ async function refreshKeyboxStatus(force=false){
     return window.__ibKeyboxStatus;
   }
   const value=document.getElementById("home-status-integrity");
-  if(value)value.textContent="Checking keybox status…";
+  if(value)value.textContent="Checking keybox statusâ€¦";
   keyboxStatusPromise=(async()=>{
     const result=await fetchKeyboxStatus();
     window.__ibKeyboxStatus=result;
@@ -643,7 +643,7 @@ async function overviewTrackApps(){
     const version=get(`${prefix}-current`),code=get(`${prefix}-code`),state=get(`${prefix}-state`),historyEl=get(`${prefix}-history`);
     if(error){
       if(version)version.textContent="Unavailable";
-      if(code)code.textContent="—";
+      if(code)code.textContent="â€”";
       if(state){state.textContent="Unavailable";state.dataset.state="unknown"}
       if(historyEl)historyEl.textContent="Version information could not be read";
       return;
@@ -728,7 +728,7 @@ async function updateDashboard(force=false){
   const refresh=document.getElementById("extract-refresh"),stamp=document.getElementById("overview-last-updated");
   if(refresh)refresh.disabled=true;
   try{
-  if(stamp)stamp.textContent="Updating diagnostics…";
+  if(stamp)stamp.textContent="Updating diagnosticsâ€¦";
   let props={};
   try{
     const raw=await runShell(`for p in ro.product.manufacturer ro.product.model ro.build.version.release ro.build.display.id ro.build.version.incremental ro.product.cpu.abi ro.soc.model ro.hardware ro.build.fingerprint ro.build.version.security_patch ro.vendor.build.security_patch ro.vendor.build.version.security_patch; do printf '%s=' "$p"; getprop "$p"; done; printf 'KERNEL='; uname -r; printf 'SELINUX='; getenforce 2>/dev/null || echo Unknown; printf 'UPTIME='; awk '{printf "%.0f\\n",$1}' /proc/uptime`);
@@ -739,7 +739,7 @@ async function updateDashboard(force=false){
     put("build",props["ro.build.display.id"]||props["ro.build.version.incremental"]);
     put("arch",props["ro.product.cpu.abi"]);
     put("cpu",props["ro.soc.model"]||props["ro.hardware"]);
-    put("kernel",props.KERNEL);put("root","Detecting…");put("selinux",props.SELINUX);
+    put("kernel",props.KERNEL);put("root","Detectingâ€¦");put("selinux",props.SELINUX);
     put("buildpatch",props["ro.build.version.security_patch"]);
     put("vendorpatch",props["ro.vendor.build.security_patch"]||props["ro.vendor.build.version.security_patch"]);
     put("fingerprint",props["ro.build.fingerprint"]);
@@ -966,7 +966,7 @@ function renderLogFileList(files,selected){
   if(!files.length){list.innerHTML='<div class="empty-state">No readable log files found.</div>';return;}
   list.innerHTML=files.map(name=>{
     const active=name===selected?' active':'';
-    return `<button type="button" class="log-file${active}" data-log-file="${escapeHtml(name)}" title="Open ${escapeHtml(name)}"><span class="log-file-name">${escapeHtml(name)}</span><span class="log-file-arrow">›</span></button>`;
+    return `<button type="button" class="log-file${active}" data-log-file="${escapeHtml(name)}" title="Open ${escapeHtml(name)}"><span class="log-file-name">${escapeHtml(name)}</span><span class="log-file-arrow">â€º</span></button>`;
   }).join('');
   list.querySelectorAll('.log-file').forEach(btn=>btn.addEventListener('click',()=>openLogFile(btn.dataset.logFile)));
 }
@@ -992,9 +992,9 @@ async function openLogFile(file){
   if(!output||!file)return;
   selectedLog=file;
   document.querySelectorAll('.log-file').forEach(btn=>btn.classList.toggle('active',btn.dataset.logFile===file));
-  output.innerHTML='<div class="empty-state">Reading log…</div>';
+  output.innerHTML='<div class="empty-state">Reading logâ€¦</div>';
   if(title)title.textContent=file;
-  if(meta)meta.textContent='Reading…';
+  if(meta)meta.textContent='Readingâ€¦';
   if(copy){copy.disabled=true;copy.textContent='Copy'}
   currentLogText="";
   try{
@@ -1011,7 +1011,7 @@ async function openLogFile(file){
     }else{
       const lines=rawText.replace(/\n$/,'').split('\n');
       output.innerHTML=lines.map(lineHtml).join('');
-      if(meta)meta.textContent=`Complete file • ${lines.length} line${lines.length===1?'':'s'}`;
+      if(meta)meta.textContent=`Complete file â€¢ ${lines.length} line${lines.length===1?'':'s'}`;
       if(copy)copy.disabled=false;
     }
   }catch(e){
@@ -1056,9 +1056,9 @@ function initLogRefresh(){
 async function loadLogFiles(){
   const list=document.getElementById('log-files'),output=document.getElementById('log-output'),meta=document.getElementById('log-meta'),title=document.getElementById('log-viewer-title');
   if(!list)return;
-  list.innerHTML='<div class="empty-state">Scanning available logs…</div>';
+  list.innerHTML='<div class="empty-state">Scanning available logsâ€¦</div>';
   if(output)output.innerHTML='<div class="empty-state">Select a file above.</div>';
-  if(meta)meta.textContent='Scanning…';
+  if(meta)meta.textContent='Scanningâ€¦';
   if(title)title.textContent='Select a log file';
   try{
     const files=await listLogFiles();
@@ -1118,7 +1118,7 @@ function ensureLanguagePicker(){
   languagePickerOverlay.id='language-picker-overlay';
   languagePickerOverlay.className='language-picker-overlay';
   languagePickerOverlay.setAttribute('aria-hidden','true');
-  languagePickerOverlay.innerHTML='<section class="language-picker-panel" role="dialog" aria-modal="true" aria-label="Select language"><header class="language-picker-header"><button type="button" class="language-picker-back" aria-label="Back">‹</button><div><div class="language-picker-heading">Select language</div><div class="language-picker-caption">Choose your preferred language</div></div></header><div class="language-picker-options"></div></section>';
+  languagePickerOverlay.innerHTML='<section class="language-picker-panel" role="dialog" aria-modal="true" aria-label="Select language"><header class="language-picker-header"><button type="button" class="language-picker-back" aria-label="Back">â€¹</button><div><div class="language-picker-heading">Select language</div><div class="language-picker-caption">Choose your preferred language</div></div></header><div class="language-picker-options"></div></section>';
   document.body.appendChild(languagePickerOverlay);
   languagePickerOverlay.querySelector('.language-picker-back').addEventListener('click',closeLanguagePicker);
   languagePickerOverlay.addEventListener('click',event=>{if(event.target===languagePickerOverlay)closeLanguagePicker()});
@@ -1509,6 +1509,11 @@ function systemSettingsEls(){
     exImport:document.getElementById("overview-adblock-exclusions-import"),
     exExport:document.getElementById("overview-adblock-exclusions-export"),
     exFile:document.getElementById("overview-adblock-exclusions-file"),
+    appExRow:document.getElementById("overview-adblock-app-exclusions-row"),
+    appExPanel:document.getElementById("overview-adblock-app-exclusions"),
+    appExCount:document.getElementById("overview-adblock-app-exclusions-count"),
+    appExInput:document.getElementById("overview-adblock-app-exclusions-input"),
+    appExSave:document.getElementById("overview-adblock-app-exclusions-save"),
     aidState:document.getElementById("overview-aid-state"),
     aidInput:document.getElementById("overview-aid-input"),
     aidRandom:document.getElementById("overview-aid-random"),
@@ -1537,6 +1542,10 @@ function renderSystemSettings(){
   e.exRow?.classList.toggle("hidden",!st.adblock);
   if(!st.adblock){e.exPanel?.classList.add("hidden");e.exRow?.setAttribute("aria-expanded","false")}
   if(e.exCount)e.exCount.textContent=st.exclusions?String(st.exclusions):"None";
+  e.appExRow?.classList.toggle("hidden",!st.adblock);
+  if(!st.adblock){e.appExPanel?.classList.add("hidden");e.appExRow?.setAttribute("aria-expanded","false")}
+  const appExTotal=st.ab?st.ab.appsExcluded:st.appExclusions;
+  if(e.appExCount)e.appExCount.textContent=appExTotal?`${appExTotal} ${appExTotal===1?"app":"apps"}`:"None";
   renderAdblockStatus(e,st);
   e.radios.forEach(r=>{r.checked=r.value===st.list});
   if(e.photos&&!e.photos.disabled)e.photos.checked=st.photos;
@@ -1561,13 +1570,13 @@ function renderAdblockStatus(e,st){
   if(e.abStatusText)e.abStatusText.textContent=text;
   e.abCountRow?.classList.toggle("hidden",!count);
   if(e.abCount)e.abCount.textContent=count?count.toLocaleString():"";
-  if(e.abConflict)e.abConflict.textContent=ab.conflict?"· "+ab.conflict:"";
+  if(e.abConflict)e.abConflict.textContent=ab.conflict?"Â· "+ab.conflict:"";
   e.abNote?.classList.toggle("hidden",!(state==="active"&&!ab.current&&ab.generated>0));
 }
 async function syncSystemSettings(){
   const seq=++systemSettings.seq;
   const ids=Object.keys(ADBLOCK_LISTS);
-  const cmd=`B=${shellQuote(BOXBRAIN)}; P=${shellQuote(SYSTEM_PROP)}; for f in rkp autopilot bootloop_saver adblock safemode ${ids.map(id=>"adblock_"+id).join(" ")}; do if [ -e "$B/$f" ]; then echo "$f=1"; else echo "$f=0"; fi; done; printf 'photos=%s\\n' "$(grep -m1 '^spoofPhotos=' "$P" 2>/dev/null | cut -d= -f2- | tr -d '\\r')"; printf 'hash=%s\\n' "$(cat "$B/hash.txt" 2>/dev/null | tr -d '\\r\\n')"; printf 'exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_exclusions" 2>/dev/null)"; sh ${shellQuote(ADBLOCK_SCRIPT)} status 2>/dev/null | sed 's/^/ab_/'`;
+  const cmd=`B=${shellQuote(BOXBRAIN)}; P=${shellQuote(SYSTEM_PROP)}; for f in rkp autopilot bootloop_saver adblock safemode ${ids.map(id=>"adblock_"+id).join(" ")}; do if [ -e "$B/$f" ]; then echo "$f=1"; else echo "$f=0"; fi; done; printf 'photos=%s\\n' "$(grep -m1 '^spoofPhotos=' "$P" 2>/dev/null | cut -d= -f2- | tr -d '\\r')"; printf 'hash=%s\\n' "$(cat "$B/hash.txt" 2>/dev/null | tr -d '\\r\\n')"; printf 'exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_exclusions" 2>/dev/null)"; printf 'app_exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_app_exclusions" 2>/dev/null)"; sh ${shellQuote(ADBLOCK_SCRIPT)} status 2>/dev/null | sed 's/^/ab_/'`;
   try{
     const v={};
     (await runShell(cmd)).split("\n").forEach(line=>{const i=line.indexOf("=");if(i>0)v[line.slice(0,i)]=line.slice(i+1).trim()});
@@ -1575,8 +1584,8 @@ async function syncSystemSettings(){
     systemSettings.state={
       rkp:v.rkp==="1",autopilot:v.autopilot==="1",bootloop:v.bootloop_saver==="1",adblock:v.adblock==="1",safemode:v.safemode==="1",
       list:ids.find(id=>v["adblock_"+id]==="1")||"",
-      photos:v.photos==="1",hash:v.hash||"",exclusions:parseInt(v.exclusions,10)||0,
-      ab:{conflict:v.ab_conflict||"",generated:parseInt(v.ab_generated,10)||0,active:parseInt(v.ab_active,10)||0,current:v.ab_current==="1"}
+      photos:v.photos==="1",hash:v.hash||"",exclusions:parseInt(v.exclusions,10)||0,appExclusions:parseInt(v.app_exclusions,10)||0,
+      ab:{conflict:v.ab_conflict||"",generated:parseInt(v.ab_generated,10)||0,active:parseInt(v.ab_active,10)||0,current:v.ab_current==="1",appsExcluded:parseInt(v.ab_apps_excluded,10)||0,appsMounted:parseInt(v.ab_apps_mounted,10)||0,appsWatcher:v.ab_apps_watcher==="1"}
     };
     renderSystemSettings();
   }catch(error){
@@ -1593,7 +1602,7 @@ function renderAndroidId(v){
   if(!running&&!pending&&v.result_state==="applied")state="Applied";
   if(e.aidState)e.aidState.textContent=state;
   const mixed=v.current==="mixed";
-  if(e.aidValue){e.aidValue.textContent=mixed?"":(v.current||"—");e.aidValue.classList.toggle("hidden",mixed)}
+  if(e.aidValue){e.aidValue.textContent=mixed?"":(v.current||"â€”");e.aidValue.classList.toggle("hidden",mixed)}
   e.aidMixed?.classList.toggle("hidden",!mixed);
   e.aidRestore?.classList.toggle("hidden",v.backup!=="1"||v.restoring==="1");
   e.aidPending?.classList.toggle("hidden",!pending||!supported);
@@ -1678,7 +1687,7 @@ function renderAndroidIdApps(){
     const pkg=document.createElement("small");
     pkg.textContent=app.pkg;
     const id=document.createElement("code");
-    id.textContent=app.id||"—";
+    id.textContent=app.id||"â€”";
     id.classList.toggle("changed",app.changed);
     info.append(name,pkg,id);
     const actions=document.createElement("div");
@@ -1706,7 +1715,7 @@ async function loadAndroidIdApps(force){
   const key=aidState.system?"system":"user";
   if(!force&&aidState.loaded===key)return renderAndroidIdApps();
   const list=document.getElementById("overview-aid-list");
-  if(list&&!aidState.apps.length){list.innerHTML='<div class="overview-aid-empty">Loading apps…</div>'}
+  if(list&&!aidState.apps.length){list.innerHTML='<div class="overview-aid-empty">Loading appsâ€¦</div>'}
   try{
     const out=await runShell(`sh ${shellQuote(ANDROID_ID_SCRIPT)} apps ${aidState.system?"system":""} 2>&1`,60000);
     const err=out.split("\n").find(l=>l.startsWith("ERROR|"));
@@ -1762,7 +1771,7 @@ function initAndroidId(e){
   modal?.addEventListener("click",event=>{if(event.target===modal)close()});
   document.getElementById("overview-aid-confirm-action")?.addEventListener("click",async()=>{
     close();
-    if(await androidIdAction(e.aidNow,"applynow","Restarting Android…"))e.aidNow.disabled=true;
+    if(await androidIdAction(e.aidNow,"applynow","Restarting Androidâ€¦"))e.aidNow.disabled=true;
   });
 }
 const SCOPE_MODULES={sim:{name:"TEE Simulator",path:"/data/adb/modules/teesim",reset:"teesim"},omk:{name:"Oh My KeyMint",path:"/data/adb/modules/oh_my_keymint",reset:"omk"}};
@@ -1789,7 +1798,7 @@ async function syncScope(){
       const group=document.querySelector(`[data-scope-group="${g}"]`);
       group?.classList.toggle("is-missing",!installed);
       const label=document.getElementById(`overview-scope-${g}-state`);
-      if(label)label.textContent=status==="ACTIVE"?"Installed · Active":status==="DISABLED"?"Installed · Disabled":"Not installed";
+      if(label)label.textContent=status==="ACTIVE"?"Installed Â· Active":status==="DISABLED"?"Installed Â· Disabled":"Not installed";
       document.querySelector(`[data-scope-reset="${g}"]`)?.classList.toggle("hidden",!installed);
       SCOPE_ITEMS.forEach(i=>{
         const input=document.querySelector(`input[data-scope="${g}-${i}"]`);
@@ -1975,8 +1984,8 @@ function initSystemSettings(){
     await runShell(domains.length?`mkdir -p ${B} && printf '%s\\n' ${domains.map(shellQuote).join(" ")} > ${exFile}`:`rm -f ${exFile}`);
     const result=systemSettings.state?.adblock?await runAdblock("regenerate"):null;
     if(e.exInput)e.exInput.value=domains.join("\n");
-    return result||{message:message||"Exclusions saved"};
-  },null,"Could not save exclusions");
+    return result||{message:message||"Domain exclusions saved"};
+  },null,"Could not save domain exclusions");
   e.exSave?.addEventListener("click",()=>{
     const domains=[...new Set((e.exInput?.value||"").split(/[\s,]+/).map(v=>v.trim().toLowerCase()).filter(Boolean))];
     if(domains.some(d=>!exValid.test(d)))return popup("Some lines are not valid domains","error");
@@ -2017,6 +2026,25 @@ function initSystemSettings(){
     }finally{
       e.exExport.disabled=false;
     }
+  });
+  const appExFile=shellQuote(`${BOXBRAIN}/adblock_app_exclusions`);
+  e.appExRow?.addEventListener("click",async()=>{
+    const open=!isSectionOpen(e.appExPanel);
+    if(open&&e.appExInput){try{e.appExInput.value=(await runShell(`cat ${appExFile} 2>/dev/null; true`)).trim()}catch{}}
+    setSectionOpen(e.appExPanel,open);
+    e.appExRow.setAttribute("aria-expanded",String(open));
+  });
+  const pkgValid=/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/;
+  const saveAppExclusions=(control,pkgs,message)=>systemSettingsAction(control,async()=>{
+    await runShell(pkgs.length?`mkdir -p ${B} && printf '%s\\n' ${pkgs.map(shellQuote).join(" ")} > ${appExFile}`:`rm -f ${appExFile}`);
+    await runShell(`sh ${shellQuote(ADBLOCK_SCRIPT)} apps-apply 2>&1; true`,30000);
+    if(e.appExInput)e.appExInput.value=pkgs.join("\n");
+    return {message:message||"App exclusions saved"};
+  },null,"Could not save app exclusions");
+  e.appExSave?.addEventListener("click",()=>{
+    const pkgs=[...new Set((e.appExInput?.value||"").split(/[\s,]+/).map(v=>v.trim()).filter(Boolean))];
+    if(pkgs.some(p=>!pkgValid.test(p)))return popup("Some lines are not valid package names","error");
+    saveAppExclusions(e.appExSave,pkgs);
   });
   e.radios.forEach(radio=>radio.addEventListener("change",()=>{
     if(!radio.checked)return;
@@ -2075,7 +2103,7 @@ function initExtractPage(){
     return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
   };
   const formatPatchDate=value=>{
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return "—";
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value||""))return "â€”";
     const [year,month,day]=value.split("-").map(Number);
     const date=new Date(year,month-1,day);
     return date.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
@@ -2089,7 +2117,7 @@ function initExtractPage(){
   };
   if(patchInput&&patchToday&&patchSave){
     const today=getLocalDate();
-    patchToday.textContent=`Today · ${formatPatchDate(today)}`;
+    patchToday.textContent=`Today Â· ${formatPatchDate(today)}`;
     patchInput.max=today;
     patchInput.value=today;
     updatePatchFormatted();
@@ -2102,7 +2130,7 @@ function initExtractPage(){
       const selected=patchInput.value;
       const currentToday=getLocalDate();
       patchInput.max=currentToday;
-      patchToday.textContent=`Today · ${formatPatchDate(currentToday)}`;
+      patchToday.textContent=`Today Â· ${formatPatchDate(currentToday)}`;
       updatePatchFormatted();
       if(!validPatchDate(selected)){
         popup("Choose a valid date that is not in the future","error");
@@ -2110,7 +2138,7 @@ function initExtractPage(){
         return;
       }
       patchSave.disabled=true;
-      patchSave.textContent="Saving…";
+      patchSave.textContent="Savingâ€¦";
       try{
         await runShell(`mkdir -p ${shellQuote(BOXBRAIN)} /data/adb/tricky_store && printf '%s\\n' '${selected}' > ${shellQuote(patchPath)} && printf '%s\\n' 'all=${selected}' > /data/adb/tricky_store/security_patch.txt`);
         popup("Security patch date saved","success");
@@ -2194,7 +2222,7 @@ function initExtractPage(){
     const trigger=document.getElementById("overview-clear-gms");
     if(button.disabled)return;
     button.disabled=true;
-    button.textContent="Clearing…";
+    button.textContent="Clearingâ€¦";
     if(trigger)trigger.disabled=true;
     try{
       const result=await runShell("pm clear com.android.vending && pm clear com.google.android.gms");
@@ -2420,7 +2448,7 @@ async function parseArchiveManifest(archive){
 function validateBoxBackup(data){if(!data||!Array.isArray(data.files)||!Array.isArray(data.modules))throw new Error("Invalid configuration backup data.");return true;}
 let pendingBackupRestore=null;
 function backupEscapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function backupPreviewItems(container,items,emptyText){container.innerHTML="";if(!items.length){container.innerHTML=`<div class="backup-preview-empty">${backupEscapeHtml(emptyText)}</div>`;return}for(const item of items){const row=document.createElement("div");row.className="backup-preview-item";row.innerHTML=`<span class="mark">•</span><span>${backupEscapeHtml(item)}</span>`;container.appendChild(row)}}
+function backupPreviewItems(container,items,emptyText){container.innerHTML="";if(!items.length){container.innerHTML=`<div class="backup-preview-empty">${backupEscapeHtml(emptyText)}</div>`;return}for(const item of items){const row=document.createElement("div");row.className="backup-preview-item";row.innerHTML=`<span class="mark">â€¢</span><span>${backupEscapeHtml(item)}</span>`;container.appendChild(row)}}
 function renderBackupModuleInventory(container,backupModules,installedModules){
  container.innerHTML="";
  const installed=new Map(installedModules.filter(m=>m.id).map(m=>[m.id,m]));
@@ -2437,7 +2465,7 @@ function renderBackupModuleInventory(container,backupModules,installedModules){
   ["missing","MISSING ON DEVICE"],
   ["different","VERSION DIFFERENCES"],
   ["installed","MATCHING MODULES"],
-  ["extra","INSTALLED · NOT IN BACKUP"]
+  ["extra","INSTALLED Â· NOT IN BACKUP"]
  ];
  const total=Object.values(groups).reduce((n,a)=>n+a.length,0);
  const summary=document.createElement("div");summary.className="backup-module-summary";
@@ -2452,8 +2480,8 @@ function renderBackupModuleInventory(container,backupModules,installedModules){
    const card=document.createElement("article");card.className=`backup-module-card is-${entry.kind}`;
    const name=backupEscapeHtml(item.name||item.id||"Unknown module"),id=backupEscapeHtml(item.id||"Unknown ID");
    const badge=backupEscapeHtml(entry.status);
-   const backupVersion=backup?`${backup.version||"Unknown"} · code ${backup.versionCode||"?"}`:"—";
-   const deviceVersion=device?`${device.version||"Unknown"} · code ${device.versionCode||"?"}`:"Not installed";
+   const backupVersion=backup?`${backup.version||"Unknown"} Â· code ${backup.versionCode||"?"}`:"â€”";
+   const deviceVersion=device?`${device.version||"Unknown"} Â· code ${device.versionCode||"?"}`:"Not installed";
    const meta=item.author?`<span><b>Author</b>${backupEscapeHtml(item.author)}</span>`:"";
    const description=item.description?`<p class="backup-module-description">${backupEscapeHtml(item.description)}</p>`:"";
    card.innerHTML=`<div class="backup-module-card-head"><div class="backup-module-identity"><strong>${name}</strong><code>${id}</code></div><span class="backup-module-status">${badge}</span></div><div class="backup-module-versions"><div><small>BACKUP VERSION</small><strong>${backupEscapeHtml(backupVersion)}</strong></div><div><small>DEVICE VERSION</small><strong>${backupEscapeHtml(deviceVersion)}</strong></div></div>${meta?`<div class="backup-module-meta">${meta}</div>`:""}${description}`;
@@ -2465,7 +2493,7 @@ function renderBackupModuleInventory(container,backupModules,installedModules){
 }
 function prepareBackupPreview(file,data){
  document.getElementById("backup-confirm-filename").textContent=file.name;
- backupPreviewItems(document.getElementById("backup-preview-settings"),data.files.map(f=>`${f.path}  ·  ${f.mode}`),"No files are included.");
+ backupPreviewItems(document.getElementById("backup-preview-settings"),data.files.map(f=>`${f.path}  Â·  ${f.mode}`),"No files are included.");
  renderBackupModuleInventory(document.getElementById("backup-preview-flags"),data.modules,data.installedModules||[]);
  backupPreviewItems(document.getElementById("backup-preview-blacklist"),[`${data.files.length} files will be restored.`,"Installed modules will not be installed or replaced.","File permissions will be restored from the archive manifest."],"");
  const overlay=document.getElementById("backup-confirm-overlay");overlay.hidden=false;document.body.style.overflow="hidden";
@@ -2491,7 +2519,7 @@ function initBackupRestore(){
  const create=document.getElementById("create-backup"),choose=document.getElementById("choose-backup"),input=document.getElementById("backup-file-input"),selected=document.getElementById("backup-selected");
  const overlay=document.getElementById("backup-confirm-overlay"),cancel=document.getElementById("backup-restore-cancel"),close=document.getElementById("backup-confirm-close"),confirmButton=document.getElementById("backup-restore-confirm");
  if(!create||!choose||!input)return;
- create.addEventListener("click",async()=>{create.disabled=true;create.textContent="Creating archive…";try{await createBoxBrainBackup()}catch(e){popup(e.message||"Backup failed","error")}finally{create.disabled=false;create.textContent="Create Backup"}});
+ create.addEventListener("click",async()=>{create.disabled=true;create.textContent="Creating archiveâ€¦";try{await createBoxBrainBackup()}catch(e){popup(e.message||"Backup failed","error")}finally{create.disabled=false;create.textContent="Create Backup"}});
  choose.addEventListener("click",()=>input.click());
  input.accept=".tar.gz,.tgz,application/gzip";
  input.addEventListener("change",async()=>{
@@ -2504,7 +2532,7 @@ function initBackupRestore(){
   finally{input.value=""}
  });
  const cancelPreview=()=>closeBackupPreview();cancel?.addEventListener("click",cancelPreview);close?.addEventListener("click",cancelPreview);overlay?.addEventListener("click",event=>{if(event.target===overlay)cancelPreview()});document.addEventListener("keydown",event=>{if(event.key==="Escape"&&overlay&&!overlay.hidden)cancelPreview()});
- confirmButton?.addEventListener("click",async()=>{if(!pendingBackupRestore)return;const pending=pendingBackupRestore;confirmButton.disabled=true;if(cancel)cancel.disabled=true;if(close)close.disabled=true;confirmButton.textContent="Restoring…";try{await restoreBoxBrainBackup(pending.data);closeBackupPreview()}catch(e){popup(e.message||"Restore failed","error")}finally{confirmButton.disabled=false;if(cancel)cancel.disabled=false;if(close)close.disabled=false;confirmButton.textContent="Restore backup"}});
+ confirmButton?.addEventListener("click",async()=>{if(!pendingBackupRestore)return;const pending=pendingBackupRestore;confirmButton.disabled=true;if(cancel)cancel.disabled=true;if(close)close.disabled=true;confirmButton.textContent="Restoringâ€¦";try{await restoreBoxBrainBackup(pending.data);closeBackupPreview()}catch(e){popup(e.message||"Restore failed","error")}finally{confirmButton.disabled=false;if(cancel)cancel.disabled=false;if(close)close.disabled=false;confirmButton.textContent="Restore backup"}});
 }
 
 initLogFileToggle();
