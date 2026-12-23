@@ -31,7 +31,7 @@
 <title>Integrity Box</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="style.css?v=9" rel="stylesheet"/>
+<link href="style.css?v=10" rel="stylesheet"/>
 <script>
   (function(){
     try{
@@ -212,7 +212,7 @@
 </div>
 <div class="list-row static setting-row">
 <div class="row-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"></path><path d="m9 12 2 2 4-4"></path></svg></div>
-<div class="row-text"><span class="row-title">Module optimization</span><span class="row-sub" id="ksu-next-status">Checking installation status…</span></div>
+<div class="row-text"><span class="row-title">Module optimization</span><span class="row-sub" id="ksu-next-status">Checking installation statusâ€¦</span></div>
 <span class="layout-status-pill" id="ksu-next-badge">Checking</span>
 </div>
 <div class="list-row static setting-row">
@@ -297,7 +297,7 @@
 <div class="logs-file-section collapsed" id="logs-file-section">
 <button aria-controls="log-files" aria-expanded="false" class="logs-file-toggle" id="logs-file-toggle" type="button">
 <span class="section-title">Available files</span>
-<span aria-hidden="true" class="logs-file-chevron">⌄</span>
+<span aria-hidden="true" class="logs-file-chevron">âŒ„</span>
 </button>
 <div class="log-files" id="log-files"><div class="empty-state">Scanning available logs...</div></div>
 </div>
@@ -388,19 +388,29 @@
     </label>
   </div>
   <button type="button" class="overview-select-row hidden" id="overview-adblock-exclusions-row" aria-expanded="false" aria-controls="overview-adblock-exclusions">
-    <span class="overview-select-copy"><small>Exclusions</small><strong id="overview-adblock-exclusions-count">None</strong></span>
+    <span class="overview-select-copy"><small>Domain exclusion</small><strong id="overview-adblock-exclusions-count">None</strong></span>
     <span class="overview-select-chevron"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
   </button>
   <div class="overview-adblock-exclusions hidden" id="overview-adblock-exclusions">
     <p>Domains listed here are never blocked. Add one per line, or use *.example.com to allow all subdomains.</p>
-    <textarea id="overview-adblock-exclusions-input" class="overview-exclusions-input" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-label="Exclusions"></textarea>
-    <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-save">Save exclusions</button>
+    <textarea id="overview-adblock-exclusions-input" class="overview-exclusions-input" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-label="Domain exclusions"></textarea>
+    <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-save">Save domain exclusions</button>
     <div class="overview-ex-actions">
       <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-import">Import backup</button>
       <button type="button" class="overview-patch-save" id="overview-adblock-exclusions-export">Export backup</button>
     </div>
     <p class="overview-ex-hint">Import accepts an AdAway backup (.json) or a plain list of domains. Export saves an AdAway compatible file to internal storage.</p>
     <input type="file" id="overview-adblock-exclusions-file" accept=".json,.txt,application/json,text/plain" hidden>
+  </div>
+  <button type="button" class="overview-select-row hidden" id="overview-adblock-app-exclusions-row" aria-expanded="false" aria-controls="overview-adblock-app-exclusions">
+    <span class="overview-select-copy"><small>App exclusion</small><strong id="overview-adblock-app-exclusions-count">None</strong></span>
+    <span class="overview-select-chevron"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </button>
+  <div class="overview-adblock-exclusions hidden" id="overview-adblock-app-exclusions">
+    <p>Apps listed here bypass ad blocking. All other apps stay protected. Add one package name per line.</p>
+    <textarea id="overview-adblock-app-exclusions-input" class="overview-exclusions-input" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="com.example.app" aria-label="App exclusion packages"></textarea>
+    <button type="button" class="overview-patch-save" id="overview-adblock-app-exclusions-save">Save app exclusions</button>
+    <p class="overview-ex-hint">Changes apply immediately to running and newly started apps. No reboot needed.</p>
   </div>
 </section>
 <section class="overview-panel overview-rkp-panel" aria-labelledby="overview-photos-title">
@@ -422,7 +432,7 @@
   <p class="overview-scope-note">Choose what Integrity Box updates for each installed module. Your keybox and target list update by default, and Tricky Store users don't need these.</p>
   <div class="overview-scope-group" data-scope-group="sim">
     <div class="overview-scope-head">
-      <span class="overview-scope-name"><strong>TEE Simulator</strong><small id="overview-scope-sim-state">Checking installation…</small></span>
+      <span class="overview-scope-name"><strong>TEE Simulator</strong><small id="overview-scope-sim-state">Checking installationâ€¦</small></span>
       <button type="button" class="overview-text-button overview-scope-reset hidden" data-scope-reset="sim">Reset configuration</button>
     </div>
     <div class="overview-scope-rows">
@@ -433,7 +443,7 @@
   </div>
   <div class="overview-scope-group" data-scope-group="omk">
     <div class="overview-scope-head">
-      <span class="overview-scope-name"><strong>Oh My KeyMint</strong><small id="overview-scope-omk-state">Checking installation…</small></span>
+      <span class="overview-scope-name"><strong>Oh My KeyMint</strong><small id="overview-scope-omk-state">Checking installationâ€¦</small></span>
       <button type="button" class="overview-text-button overview-scope-reset hidden" data-scope-reset="omk">Reset configuration</button>
     </div>
     <div class="overview-scope-rows">
@@ -471,7 +481,7 @@
 <section class="overview-panel overview-patch-panel" aria-labelledby="overview-aid-title">
   <div class="overview-panel-head">
     <span class="overview-kicker" id="overview-aid-title">Android ID</span>
-    <span class="overview-panel-caption" id="overview-aid-state">Reading…</span>
+    <span class="overview-panel-caption" id="overview-aid-state">Readingâ€¦</span>
   </div>
   <div class="overview-patch-content">
     <p class="overview-patch-description">Set a new Android ID for all apps, or for a single app below.</p>
@@ -481,7 +491,7 @@
       <button type="button" class="overview-patch-save" id="overview-aid-apply">Apply</button>
     </div>
     <div class="overview-hash-footer">
-      <small class="overview-hash-current" id="overview-aid-current"><span>Current Android ID</span><code class="i18n-skip" id="overview-aid-value">—</code><span class="hidden" id="overview-aid-mixed">Unique per app</span></small>
+      <small class="overview-hash-current" id="overview-aid-current"><span>Current Android ID</span><code class="i18n-skip" id="overview-aid-value">â€”</code><span class="hidden" id="overview-aid-mixed">Unique per app</span></small>
       <button type="button" class="overview-text-button hidden" id="overview-aid-restore">Restore original</button>
     </div>
     <div class="overview-aid-pending hidden" id="overview-aid-pending">
@@ -509,13 +519,13 @@
 <section class="overview-panel overview-patch-panel" aria-labelledby="overview-patch-title">
   <div class="overview-panel-head">
     <span class="overview-kicker" id="overview-patch-title">Security patch date</span>
-    <span class="overview-panel-caption" id="overview-patch-today">Today · —</span>
+    <span class="overview-panel-caption" id="overview-patch-today">Today Â· â€”</span>
   </div>
   <div class="overview-patch-content">
     <p class="overview-patch-description">Choose the security patch date to store in your Integrity Box configuration.</p>
     <label class="overview-patch-label" for="overview-patch-date">Patch date</label>
     <div class="overview-patch-controls">
-      <div class="overview-patch-formatted" id="overview-patch-formatted" aria-live="polite">—</div>
+      <div class="overview-patch-formatted" id="overview-patch-formatted" aria-live="polite">â€”</div>
       <input id="overview-patch-date" class="overview-patch-input" type="date" autocomplete="off" aria-label="Choose security patch date" aria-describedby="overview-patch-hint" />
       <button type="button" class="overview-patch-save" id="overview-patch-save">Apply</button>
     </div>
@@ -541,7 +551,7 @@
 </section>
 <section aria-label="System Overview dashboard" class="home-view overview-home-view m3-view" id="home-view-diagnostics">
 <header class="extract-header">
-<div class="extract-heading"><h1>Diagnostics</h1><span id="overview-last-updated" class="overview-kicker">Preparing diagnostics…</span></div>
+<div class="extract-heading"><h1>Diagnostics</h1><span id="overview-last-updated" class="overview-kicker">Preparing diagnosticsâ€¦</span></div>
 <div class="extract-actions">
 <button aria-label="Refresh dashboard" class="icon-button" id="extract-refresh" title="Refresh dashboard"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></button>
 <button aria-label="Copy system report" class="icon-button" id="overview-copy" title="Copy report"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg></button>
@@ -566,23 +576,23 @@
 </div>
 </section>
 <section class="overview-panel">
-<div class="overview-panel-head"><span class="overview-kicker">Google components · Installed versions</span><span class="overview-panel-caption">Version tracking</span></div>
+<div class="overview-panel-head"><span class="overview-kicker">Google components Â· Installed versions</span><span class="overview-panel-caption">Version tracking</span></div>
 <div class="overview-app-list">
 <article class="overview-app-card">
 <div class="overview-app-heading"><div><span class="overview-app-name">Google Play Store</span><small class="overview-app-package">com.android.vending</small></div><span class="overview-app-state" id="overview-store-state">Checking</span></div>
-<strong class="overview-app-version" id="overview-store-current">Checking…</strong>
-<div class="overview-app-code">Version code <strong id="overview-store-code">—</strong></div>
-<div class="overview-history-wrap"><span class="overview-history-label">Version history</span><div class="overview-history" id="overview-store-history">Waiting for first version record…</div></div>
+<strong class="overview-app-version" id="overview-store-current">Checkingâ€¦</strong>
+<div class="overview-app-code">Version code <strong id="overview-store-code">â€”</strong></div>
+<div class="overview-history-wrap"><span class="overview-history-label">Version history</span><div class="overview-history" id="overview-store-history">Waiting for first version recordâ€¦</div></div>
 </article>
 <article class="overview-app-card">
 <div class="overview-app-heading"><div><span class="overview-app-name">Google Play Services</span><small class="overview-app-package">com.google.android.gms</small></div><span class="overview-app-state" id="overview-gms-state">Checking</span></div>
-<strong class="overview-app-version" id="overview-gms-current">Checking…</strong>
-<div class="overview-app-code">Version code <strong id="overview-gms-code">—</strong></div>
-<div class="overview-history-wrap"><span class="overview-history-label">Version history</span><div class="overview-history" id="overview-gms-history">Waiting for first version record…</div></div>
+<strong class="overview-app-version" id="overview-gms-current">Checkingâ€¦</strong>
+<div class="overview-app-code">Version code <strong id="overview-gms-code">â€”</strong></div>
+<div class="overview-history-wrap"><span class="overview-history-label">Version history</span><div class="overview-history" id="overview-gms-history">Waiting for first version recordâ€¦</div></div>
 </article>
 <article class="overview-app-card overview-webview-card">
 <div class="overview-app-heading"><div><span class="overview-app-name">Android System WebView</span><small class="overview-app-package" id="overview-webview-package">Active provider</small></div><span class="overview-app-state" id="overview-webview-state">Checking</span></div>
-<strong class="overview-app-version" id="overview-webview-current">—</strong>
+<strong class="overview-app-version" id="overview-webview-current">â€”</strong>
 </article>
 </div>
 </section>
@@ -605,8 +615,8 @@
 </div>
 </section>
 <section class="overview-panel">
-<div class="overview-panel-head"><span class="overview-kicker">Installed modules</span><strong id="overview-module-count">Reading…</strong></div>
-<div class="overview-status-list" id="overview-modules"><div class="overview-status-row"><span>Reading module.prop files…</span><strong>—</strong></div></div>
+<div class="overview-panel-head"><span class="overview-kicker">Installed modules</span><strong id="overview-module-count">Readingâ€¦</strong></div>
+<div class="overview-status-list" id="overview-modules"><div class="overview-status-row"><span>Reading module.prop filesâ€¦</span><strong>â€”</strong></div></div>
 </section>
 <section class="overview-panel overview-runtime-panel">
 <div class="overview-runtime-item"><span class="overview-kicker">RUNTIME</span><strong id="overview-runtime-uptime">...</strong></div>
@@ -684,18 +694,18 @@
 </div>
 <select class="lang-dropdown-inline" id="lang-dropdown-community">
 <option value="en">English</option>
-<option value="zh_CN">简体中文</option>
-<option value="ar">العربية</option>
+<option value="zh_CN">ç®€ä½“ä¸­æ–‡</option>
+<option value="ar">Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©</option>
 <option value="es">Spanish</option>
 <option value="id">Bahasa Indonesia</option>
-<option value="ru">Русский</option>
+<option value="ru">Ð ÑƒÑÑÐºÐ¸Ð¹</option>
 <option value="de">Deutsch</option>
-<option value="ro">Română</option>
+<option value="ro">RomÃ¢nÄƒ</option>
 <option value="tr">Turkish</option>
 <option value="hu">Magyar</option>
 <option value="it">Italiano</option>
 <option value="nl">Nederlands</option>
-<option value="pt_BR">Português (Brasil)</option>
+<option value="pt_BR">PortuguÃªs (Brasil)</option>
 </select>
 </div>
 </div>
@@ -802,11 +812,11 @@
 <div class="backup-confirm-head">
 <div class="backup-confirm-icon"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 17v3h14v-3"></path></svg></div>
 <div class="backup-confirm-heading"><h2 id="backup-confirm-title">Review backup restoration</h2><p id="backup-confirm-filename">Selected backup</p></div>
-<button aria-label="Close" class="backup-confirm-close" id="backup-confirm-close" type="button">×</button>
+<button aria-label="Close" class="backup-confirm-close" id="backup-confirm-close" type="button">Ã—</button>
 </div>
 <p class="backup-confirm-warning">Changes are non-reversible. Please check everything before clicking on restore button.</p>
 <div class="backup-preview-section"><h3>FILES TO BE RESTORED</h3><div class="backup-preview-list" id="backup-preview-settings"></div></div>
-<div class="backup-preview-section"><h3>MODULE INVENTORY · MISSING / VERSION DIFFERENCES</h3><div class="backup-preview-list" id="backup-preview-flags"></div></div>
+<div class="backup-preview-section"><h3>MODULE INVENTORY Â· MISSING / VERSION DIFFERENCES</h3><div class="backup-preview-list" id="backup-preview-flags"></div></div>
 <div class="backup-preview-section"><h3>RESTORE SUMMARY</h3><div class="backup-preview-list" id="backup-preview-blacklist"></div></div>
 <div class="backup-confirm-actions">
 <button class="backup-confirm-button secondary" id="backup-restore-cancel" type="button">Cancel</button>
@@ -819,10 +829,10 @@
 <div class="announcement-image-toolbar">
 <span id="announcement-image-caption">Announcement image</span>
 <div class="announcement-image-controls">
-<button aria-label="Zoom out" id="announcement-image-zoom-out" type="button">−</button>
+<button aria-label="Zoom out" id="announcement-image-zoom-out" type="button">âˆ’</button>
 <button aria-label="Reset zoom" id="announcement-image-zoom-reset" type="button">100%</button>
 <button aria-label="Zoom in" id="announcement-image-zoom-in" type="button">+</button>
-<button aria-label="Close image viewer" id="announcement-image-close" type="button">×</button>
+<button aria-label="Close image viewer" id="announcement-image-close" type="button">Ã—</button>
 </div>
 </div>
 <div class="announcement-image-stage" id="announcement-image-stage"><img alt="" draggable="false" id="announcement-image-full"/></div>
@@ -836,7 +846,7 @@
 </div>
 </div>
 <script src="TRANSLATIONS/meow.js"></script>
-<script src="script.js?v=9"></script>
+<script src="script.js?v=10"></script>
 <script>
   function broadcastLangChange(lang) { var iframe=document.getElementById('active-iframe'); if(iframe&&iframe.contentWindow) iframe.contentWindow.postMessage({type:'ibLangChange',lang:lang},'*'); }
   </script>
