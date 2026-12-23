@@ -134,7 +134,7 @@ try_all() {
 }
 
 say() {
-    echo " âœ¦ $1"
+    echo " ✦ $1"
     log "$1"
     echo "$1" > "$PROGRESS" 2>/dev/null
 }
@@ -238,7 +238,7 @@ fetch_stamp() {
 fetch() {
     selected="$(selected_list)"
     if [ -z "$selected" ]; then
-        echo " âœ— No ad block list selected"
+        echo " ✗ No ad block list selected"
         return 1
     fi
 
@@ -249,10 +249,10 @@ fetch() {
     progress_start "$TMPD/list" "$name"
     if dl "$(list_url "$selected")" "$TMPD/list" && [ -s "$TMPD/list" ]; then
         progress_stop
-        echo " âœ¦ Downloaded $name hosts ($(size_mb "$TMPD/list"))"
+        echo " ✦ Downloaded $name hosts ($(size_mb "$TMPD/list"))"
     else
         progress_stop
-        echo " âœ— Failed to download $name hosts, keeping previous list"
+        echo " ✗ Failed to download $name hosts, keeping previous list"
         log "Download of $name failed"
         rm -f "$PROGRESS"
         rm -rf "$TMPD"
@@ -271,7 +271,7 @@ fetch() {
 
     lines=$(wc -l < "$TMPD/merged")
     if [ "${lines:-0}" -lt 1000 ]; then
-        echo " âœ— Downloaded list looks invalid, keeping previous list"
+        echo " ✗ Downloaded list looks invalid, keeping previous list"
         log "Rejected $selected list: only $lines domains"
         rm -rf "$TMPD"
         return 1
@@ -279,7 +279,7 @@ fetch() {
     old=0
     [ -s "$CACHE" ] && old=$(wc -l < "$CACHE")
     if [ "${old:-0}" -ge 1000 ] && [ "$lines" -lt $((old / 2)) ]; then
-        echo " âœ— New list is much smaller than the current one ($lines vs $old), keeping previous list"
+        echo " ✗ New list is much smaller than the current one ($lines vs $old), keeping previous list"
         log "Rejected $selected list: $lines domains vs $old cached"
         rm -rf "$TMPD"
         return 1
@@ -288,7 +288,7 @@ fetch() {
     rm -rf "$TMPD"
     fetch_stamp "$selected" > "$STAMP"
     rm -f "$PROGRESS"
-    echo " âœ¦ Ad block list updated ($lines domains)"
+    echo " ✦ Ad block list updated ($lines domains)"
     log "List $selected updated ($lines domains)"
     return 0
 }
@@ -456,7 +456,7 @@ bind_live() {
     in_init mount --bind "$MEOW/system/etc/hosts" /system/etc/hosts
     if mounted; then
         hide_bind
-        echo " âœ¦ Hosts file applied without a reboot"
+        echo " ✦ Hosts file applied without a reboot"
         log "Bind mounted hosts file over /system/etc/hosts"
         return 0
     fi
@@ -928,7 +928,7 @@ apply() {
 check_conflict() {
     conflict=$(other_module) || return 0
     log "Another hosts module is active: $conflict"
-    echo " âœ— Another hosts module is active: $conflict"
+    echo " ✗ Another hosts module is active: $conflict"
     echo "RESULT|conflict|$conflict"
     return 1
 }
@@ -937,7 +937,7 @@ update() {
     check_conflict || return 1
     if ! fetch; then
         if [ -s "$CACHE" ]; then
-            echo " âœ¦ Using the previously downloaded list"
+            echo " ✦ Using the previously downloaded list"
         else
             echo "RESULT|download"
             return 1
@@ -951,13 +951,13 @@ refresh() {
     if [ -n "$sel" ] && [ -s "$CACHE" ] && read -r s_boot s_list s_time < "$STAMP" 2>/dev/null && [ "$s_list" = "$sel" ]; then
         age=$(( $(date +%s) - ${s_time:-0} ))
         if [ "$s_boot" = "$(boot_id)" ]; then
-            echo " âœ¦ Ad block list already downloaded this boot"
+            echo " ✦ Ad block list already downloaded this boot"
             log "Refresh skipped: list already downloaded this boot"
             regenerate
             return $?
         fi
         if [ "$age" -ge 0 ] && [ "$age" -lt "$REFRESH_AGE" ]; then
-            echo " âœ¦ Ad block list is less than a day old, not downloading again"
+            echo " ✦ Ad block list is less than a day old, not downloading again"
             log "Refresh skipped: list is $((age / 3600))h old"
             regenerate
             return $?
@@ -973,23 +973,23 @@ regenerate() {
     fi
     say "Building hosts file..."
     if ! apply || ! ours "$MEOW/system/etc/hosts"; then
-        echo " âœ— Could not write the hosts file"
+        echo " ✗ Could not write the hosts file"
         echo "RESULT|write"
         return 1
     fi
     count=$(blocked_count "$MEOW/system/etc/hosts")
     if [ "${count:-0}" -lt 1000 ]; then
-        echo " âœ— Generated hosts file looks invalid"
+        echo " ✗ Generated hosts file looks invalid"
         echo "RESULT|invalid"
         return 1
     fi
     mounted || bind_live
     apps_refresh
     if mounted; then
-        echo " âœ¦ Ad blocking is active ($count domains blocked)"
+        echo " ✦ Ad blocking is active ($count domains blocked)"
         echo "RESULT|active|$count"
     else
-        echo " âœ¦ Hosts file generated ($count domains), reboot to activate"
+        echo " ✦ Hosts file generated ($count domains), reboot to activate"
         echo "RESULT|reboot|$count"
     fi
     return 0
