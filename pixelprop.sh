@@ -29,8 +29,8 @@ MODPATH="/data/adb/modules/integrity-box"
 PROP="$MODPATH/integrity.box.prop"
 URL="https://github.com/MeowDump/Integrity-Box/releases/download/archive/pixel.prop"
 
-echo " ✦ Using lightning download mode"
-echo " ✦ Applying Meow's recommended pixel props"
+echo " ✦ $(t "Using lightning download mode")"
+echo " ✦ $(t "Applying Meow's recommended pixel props")"
 echo " "
 
 TMP="/data/local/tmp/meow.prop"
@@ -110,14 +110,37 @@ download_with_fallback() {
     return 1
 }
 
-echo " ✦ Downloading build properties..."
+# The config section is normally carried over from the old file. If the old
+# file never had one (or is missing some keys), the result would ship without
+# the spoof settings, so make sure every setting exists with a safe default.
+# Existing values are never changed, only missing keys are appended.
+DEFAULT_CONFIG="spoofBuild=1 spoofProps=1 spoofApps=1 spoofPixel=1 spoofPhotos=1 spoofPatch=1 spoofProvider=0 spoofSignature=0 spoofVendingFinger=1 spoofVendingSdk=0 verboseLogs=0"
+
+ensure_config() {
+    file="$1"
+    added=0
+    if ! grep -q '^# Configuration$' "$file" && ! grep -q '^# Advanced Settings$' "$file"; then
+        printf '\n# Configuration\n' >> "$file" || return 1
+        added=1
+    fi
+    for pair in $DEFAULT_CONFIG; do
+        key="${pair%%=*}"
+        grep -q "^${key}=" "$file" && continue
+        printf '%s\n' "$pair" >> "$file" || return 1
+        added=1
+    done
+    [ "$added" -eq 1 ] && echo " ✦ $(t "Restored missing configuration settings")"
+    return 0
+}
+
+echo " ✦ $(t "Downloading build properties...")"
 
 detect_downloader
 
 if ! download_with_fallback; then
     rm -f "$TMP"
-    echo " ✖ Download failed. Check your internet connection and try again."
-    echo " ✦ Existing properties were not changed."
+    echo " ✖ $(t "Download failed. Check your internet connection and try again.")"
+    echo " ✦ $(t "Existing properties were not changed.")"
     exit 1
 fi
 
@@ -126,21 +149,21 @@ if [ ! -s "$TMP" ] ||
    ! grep -q '^MODEL=' "$TMP" ||
    ! grep -q '^FINGERPRINT=' "$TMP" ||
    ! grep -q '^DEVICE=' "$TMP"; then
-    echo " ✖ Invalid build properties. Existing file was not changed."
+    echo " ✖ $(t "Invalid build properties. Existing file was not changed.")"
     exit 1
 fi
 
 if [ -f "$PROP" ]; then
-    echo " ✦ Existing integrity.box.prop found."
+    echo " ✦ $(t "Existing integrity.box.prop found.")"
 
     if grep -q '^# Configuration$' "$PROP"; then
         if ! sed -n '/^# Configuration$/,$p' "$PROP" > "$BACKUP"; then
-            echo " ✖ Failed to preserve configuration."
+            echo " ✖ $(t "Failed to preserve configuration.")"
             exit 1
         fi
     elif grep -q '^# Advanced Settings$' "$PROP"; then
         if ! sed -n '/^# Advanced Settings$/,$p' "$PROP" > "$BACKUP"; then
-            echo " ✖ Failed to preserve configuration."
+            echo " ✖ $(t "Failed to preserve configuration.")"
             exit 1
         fi
     else
@@ -148,7 +171,7 @@ if [ -f "$PROP" ]; then
     fi
 
     if ! cp "$TMP" "$NEW"; then
-        echo " ✖ Failed to prepare properties."
+        echo " ✖ $(t "Failed to prepare properties.")"
         exit 1
     fi
 
@@ -157,30 +180,35 @@ if [ -f "$PROP" ]; then
         cat "$BACKUP" >> "$NEW" || exit 1
     fi
 else
-    echo " ✦ No existing integrity.box.prop found."
+    echo " ✦ $(t "No existing integrity.box.prop found.")"
 
     if ! cp "$TMP" "$NEW"; then
-        echo " ✖ Failed to prepare properties."
+        echo " ✖ $(t "Failed to prepare properties.")"
         exit 1
     fi
 fi
 
 if [ ! -s "$NEW" ]; then
-    echo " ✖ Failed to prepare properties."
+    echo " ✖ $(t "Failed to prepare properties.")"
+    exit 1
+fi
+
+if ! ensure_config "$NEW"; then
+    echo " ✖ $(t "Failed to write configuration settings.")"
     exit 1
 fi
 
 chmod 0644 "$NEW" || {
-    echo " ✖ Failed to set file permissions."
+    echo " ✖ $(t "Failed to set file permissions.")"
     exit 1
 }
 
 if ! mv -f "$NEW" "$PROP"; then
-    echo " ✖ Failed to install properties."
+    echo " ✖ $(t "Failed to install properties.")"
     exit 1
 fi
 
 echo " "
-echo " ✦ Your PIF configuration is preserved."
-echo " ✦ Build properties updated successfully."
+echo " ✦ $(t "Your PIF configuration is preserved.")"
+echo " ✦ $(t "Build properties updated successfully.")"
 echo " "
