@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Integrity Box action console language catalog (TEMPLATE)
+#
+Keybox update skipped (disabled in settings)	
+Target list update skipped (disabled in settings)	
+Build properties update skipped (disabled in settings)	
+ACTION COMPLETED SUCCESSFULLY	
+Fetching google revocation list...	
+Download failed. Check your internet connection and try again.	
+Existing status.json was not changed.	
+Downloaded file is empty. Existing status.json was not changed.	
+Failed to create destination directory.	
+Failed to set file permissions.	
+Failed to install status.json.	
+File downloaded, but failed to set permissions.	
+Updated keybox revocation list	
+Using lightning download mode	
+Applying Meow's recommended pixel props	
+Restored missing configuration settings	
+Downloading build properties...	
+Existing properties were not changed.	
+Invalid build properties. Existing file was not changed.	
+Existing integrity.box.prop found.	
+Failed to preserve configuration.	
+Failed to prepare properties.	
+No existing integrity.box.prop found.	
+Failed to write configuration settings.	
+Failed to install properties.	
+Your PIF configuration is preserved.	
+Build properties updated successfully.	
+Failed to create Tricky Store directory.	
+Failed to change SELinux mode.	
+Backing up existing targets	
+Failed to back up existing targets.	
+Failed to prepare target list.	
+Failed to apply blacklist.	
+Failed to save filtered target list.	
+Filtering blacklisted packages	
+No blacklist configured. Skipping..	
+Failed to apply RKP target markers.	
+RKP support has been added	
+Failed to apply TEE markers.	
+Extended support for broken TEE devices	
+Target verification succeed	
+Failed to update target packages.	
+Key reset forced by user,	
+dropping stored TrickyStore keys	
+No keybox installed,	
+keeping existing keybox	
+First run with this keybox,	
+New keybox detected,	
+Failed to record the keybox fingerprint	
+Built-in Tricky Box is disabled	
+Failed to create Box-Brain directory.	
+Failed to write %s	
+No valid SECURITY_PATCH found in integrity.box.prop or %s	
+Failed to write security patch configuration.	
+Updated Patch to Stock	
+Spoofed Attestation Patch to %s	
+Skip patch is ON, skipping resetprop	
+Skipped patch due to 1+ hardware issues	
+Patched %s to %s	
+Unable to update %s	
+resetprop not found	
+Android Patch spoofed to latest Pixel release	
+Killed Google Service Processes	
+Closing in 10 seconds...	
+Backed up default keybox	
+Fetching keybox from GitHub...	
+Fetching upstream (%s/3)...	
+Trying with public DNS...	
+DNS override attempt %s/2...	
+Trying direct GitHub IPs...	
+Trying IP %s (%s/4)...	
+Source acquired	
+Source acquired (DNS override)	
+Source acquired (Direct IP)	
+ERROR: All download phases exhausted	
+ERROR: Download failed - check internet/DNS	
+ERROR: No downloader available (wget or curl)	
+ERROR: Keybox update failed	
+Try changing your network DNS	
+[ BAD INTERNET CONNECTION ]	
+Decoding keybox file...	
+ERROR: Base64 decode failed at iteration %s	
+ERROR: Hex decoding failed	
+ERROR: ROT13 decoding failed	
+ERROR: Keybox is empty after decoding	
+Restored backup keybox from %s	
+ERROR: Decoded payload is not a usable keybox, current keybox kept	
+A keybox needs a SEC1 EC private key (BEGIN EC PRIVATE KEY);	
+a PKCS#8 key (BEGIN PRIVATE KEY) installs cleanly and only ever	
+reports BASIC_INTEGRITY, with no rollback available	
+ERROR: Keybox chain too short (%s certificate entries), current keybox kept	
+Keybox already up to date	
+ERROR: Failed to install the decoded keybox	
+Keybox upgrade complete	
+KeyMint attestation archived	
+Attestation loaded to KeyMint	
+ERROR: Failed to copy keybox to KeyMint	
+Oh My KeyMint keybox update is disabled by user	
+TEE-SIM attestation archived	
+Attestation loaded to TEE-SIM	
+ERROR: Failed to copy keybox to TEE-SIM	
+TEE-SIM keybox update is disabled by user	
+no usable security patch level	
+cannot write the apps list	
+could not rewrite the config	
+generated config rejected, previous config kept	
