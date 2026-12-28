@@ -172,10 +172,8 @@ generate_hosts_block() {
         printf "127.0.0.1 localhost\n::1 ip6-localhost\n" > "$TMP_HOSTS" || return 1
     fi
 
-    if [ -f "$FLAG/bankingbox" ]; then
-        printf "\n" >> "$TMP_HOSTS" || return 1
-        for d in $DEFAULT_BLOCK; do printf "0.0.0.0 %s\n" "$d" >> "$TMP_HOSTS" || return 1; done
-    fi
+    printf "\n" >> "$TMP_HOSTS" || return 1
+    for d in $DEFAULT_BLOCK; do printf "0.0.0.0 %s\n" "$d" >> "$TMP_HOSTS" || return 1; done
 
     mv "$TMP_HOSTS" "$HOSTS_TARGET" || return 1
     chmod 755 "$MODPATH/system" "$MODPATH/system/etc" 2>/dev/null || true
@@ -317,14 +315,8 @@ manage_adblock() {
     fi
 
     if echo "$line" | grep -q "KEY_VOLUMEUP"; then
-        if sh "$SCRIPT/adblock.sh" spaceok; then
-            touch "$FLAG/adblock" "$FLAG/adblock_adaway" 2>/dev/null
-            debug " ✦ Volume Up pressed: ad blocking enabled"
-        else
-            sh "$SCRIPT/adblock.sh" space 2>&1 | tee -a "$INSTALL_LOG"
-            debug " ✦ Not enough system space, ad blocking left disabled"
-            debug "   Free up space and enable it later through the WebUI"
-        fi
+        touch "$FLAG/adblock" "$FLAG/adblock_adaway" 2>/dev/null
+        debug " ✦ Volume Up pressed: ad blocking enabled"
     elif echo "$line" | grep -q "KEY_VOLUMEDOWN"; then
         debug " ✦ Volume Down pressed: ad blocking disabled"
     fi
@@ -668,15 +660,7 @@ install_module
 rm -f "$FLAG/adblock_apps" "$FLAG/adblock_clean_hosts"
 rm -f "$FLAG/auto-key" "$FLAG/auto-action" "$FLAG/AutoPilot/auto-key" "$FLAG/AutoPilot/auto-action"
 
-# Banking Box blocks the handful of hardcoded anti-root / banking detection
-# hosts. It used to ship always-on as part of the hosts file, so enable it
-# once by default; after that the user controls it in the WebUI.
-if [ ! -f "$FLAG/.bankingbox_prompted" ]; then
-    touch "$FLAG/bankingbox" "$FLAG/.bankingbox_prompted" 2>/dev/null
-    debug " ✦ Banking Box enabled (blocks known anti-root detection hosts)"
-fi
-
-# Fresh Installation 
+# Fresh Installation
 if [ ! -f "$MEOW/service.sh" ]; then
     enable_recommended_settings
     boot_configuration
@@ -699,13 +683,11 @@ else
 fi
 
 if [ -n "$HOST_CONFLICT" ]; then
-    { [ -f "$FLAG/adblock" ] || [ -f "$FLAG/bankingbox" ]; } && debug " ✦ Hosts file skipped, $HOST_CONFLICT already provides one"
-elif [ ! -f "$FLAG/adblock" ] && [ ! -f "$FLAG/bankingbox" ]; then
+    [ -f "$FLAG/adblock" ] && debug " ✦ Hosts file skipped, $HOST_CONFLICT already provides one"
+elif [ ! -f "$FLAG/adblock" ]; then
     rm -f "$MODPATH/system/etc/hosts"
     rmdir "$MODPATH/system/etc" "$MODPATH/system" 2>/dev/null
 else
-    # Only the ad blocker can fill the partition; Banking Box is a few lines.
-    [ -f "$FLAG/adblock" ] && sh "$SCRIPT/adblock.sh" space 2>&1 | tee -a "$INSTALL_LOG"
     mkdir -p "$MODPATH/system/etc"
     if [ "$MEOW" != "$MODPATH" ] && [ "$(head -n 1 "$MEOW/system/etc/hosts" 2>/dev/null)" = "# Integrity Box ad block" ]; then
         # Update or hot install: keep the hosts file the user already has.
