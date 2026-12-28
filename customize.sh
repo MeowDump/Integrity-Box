@@ -151,14 +151,17 @@ generate_hosts_block() {
     HOSTS_TARGET="$MODPATH/system/etc/hosts"
     TMP_HOSTS="$MODPATH/hosts.tmp"
 
+    DEFAULT_BLOCK="protectt.ai t7.protectt.ai mobile.protectt.ai t3.protectt.ai t4.protectt.ai vpbank.zimperium.com zapac-rfd.zimperium.com cdn.zimperium.com edge.zimperium.com stest.zimperium.com zapac.zimperium.com s3.brimo.nsgt.bri.co.id"
+
     mkdir -p "$MODPATH/system/etc" || return 1
 
     if [ -f "$HOSTS_SOURCE" ] && [ "$(head -n 1 "$HOSTS_SOURCE")" != "# Integrity Box ad block" ]; then
-        awk '
+        awk -v block="$DEFAULT_BLOCK" '
+        BEGIN { n = split(block, b, " "); for (i = 1; i <= n; i++) deny[b[i]] = 1 }
         {
             remove = 0
             for (i = 2; i <= NF; i++) {
-                if ($i == "protectt.ai" || $i == "t7.protectt.ai") {
+                if (tolower($i) in deny) {
                     remove = 1
                 }
             }
@@ -169,7 +172,10 @@ generate_hosts_block() {
         printf "127.0.0.1 localhost\n::1 ip6-localhost\n" > "$TMP_HOSTS" || return 1
     fi
 
-    printf "\n0.0.0.0 protectt.ai\n0.0.0.0 t7.protectt.ai\n" >> "$TMP_HOSTS" || return 1
+    if [ -f "$FLAG/bankingbox" ]; then
+        printf "\n" >> "$TMP_HOSTS" || return 1
+        for d in $DEFAULT_BLOCK; do printf "0.0.0.0 %s\n" "$d" >> "$TMP_HOSTS" || return 1; done
+    fi
 
     mv "$TMP_HOSTS" "$HOSTS_TARGET" || return 1
 
@@ -308,8 +314,14 @@ manage_adblock() {
     fi
 
     if echo "$line" | grep -q "KEY_VOLUMEUP"; then
-        touch "$FLAG/adblock" "$FLAG/adblock_adaway" 2>/dev/null
-        debug " ✦ Volume Up pressed: ad blocking enabled"
+        if sh "$SCRIPT/adblock.sh" spaceok; then
+            touch "$FLAG/adblock" "$FLAG/adblock_adaway" 2>/dev/null
+            debug " ✦ Volume Up pressed: ad blocking enabled"
+        else
+            sh "$SCRIPT/adblock.sh" space 2>&1 | tee -a "$INSTALL_LOG"
+            debug " ✦ Not enough system space, ad blocking left disabled"
+            debug "   Free up space and enable it later through the WebUI"
+        fi
     elif echo "$line" | grep -q "KEY_VOLUMEDOWN"; then
         debug " ✦ Volume Down pressed: ad blocking disabled"
     fi
@@ -598,7 +610,7 @@ check_host_module() {
 }
 
 install_module() {
-    check_integrity
+#    check_integrity
     prepare_directories
     handle_module_props
     check_boot_hash
@@ -648,6 +660,14 @@ install_module
 rm -f "$FLAG/adblock_apps" "$FLAG/adblock_clean_hosts"
 rm -f "$FLAG/auto-key" "$FLAG/auto-action" "$FLAG/AutoPilot/auto-key" "$FLAG/AutoPilot/auto-action"
 
+# Banking Box blocks the handful of hardcoded anti-root / banking detection
+# hosts. It used to ship always-on as part of the hosts file, so enable it
+# once by default; after that the user controls it in the WebUI.
+if [ ! -f "$FLAG/.bankingbox_prompted" ]; then
+    touch "$FLAG/bankingbox" "$FLAG/.bankingbox_prompted" 2>/dev/null
+    debug " ✦ Banking Box enabled (blocks known anti-root detection hosts)"
+fi
+
 # Fresh Installation 
 if [ ! -f "$MEOW/service.sh" ]; then
     enable_recommended_settings
@@ -671,33 +691,33 @@ else
 fi
 
 if [ -n "$HOST_CONFLICT" ]; then
-    [ -f "$FLAG/adblock" ] && debug " ✦ Ad block skipped, $HOST_CONFLICT already provides a hosts file"
-elif [ ! -f "$FLAG/adblock" ]; then
+    { [ -f "$FLAG/adblock" ] || [ -f "$FLAG/bankingbox" ]; } && debug " ✦ Hosts file skipped, $HOST_CONFLICT already provides one"
+elif [ ! -f "$FLAG/adblock" ] && [ ! -f "$FLAG/bankingbox" ]; then
     rm -f "$MODPATH/system/etc/hosts"
     rmdir "$MODPATH/system/etc" "$MODPATH/system" 2>/dev/null
 else
+    # Only the ad blocker can fill the partition; Banking Box is a few lines.
+    [ -f "$FLAG/adblock" ] && sh "$SCRIPT/adblock.sh" space 2>&1 | tee -a "$INSTALL_LOG"
     mkdir -p "$MODPATH/system/etc"
     if [ "$MEOW" != "$MODPATH" ] && [ "$(head -n 1 "$MEOW/system/etc/hosts" 2>/dev/null)" = "# Integrity Box ad block" ]; then
         # Update or hot install: keep the hosts file the user already has.
         # No download and no rebuild, the Action button refreshes it later.
         if cmp -s "$MEOW/system/etc/hosts" "$MODPATH/system/etc/hosts" || cp -af "$MEOW/system/etc/hosts" "$MODPATH/system/etc/hosts"; then
-            debug " ✦ Ad block hosts has been updated!"
+            debug " ✦ Hosts file has been updated!"
         else
-            debug " ✗ Could not copy the ad block hosts, press the Action button after reboot"
+            debug " ✗ Could not copy the hosts file, press the Action button after reboot"
         fi
     else
-        if [ ! -s "$FLAG/adblock_hosts" ]; then
+        if [ -f "$FLAG/adblock" ] && [ ! -s "$FLAG/adblock_hosts" ]; then
             debug " ✦ Downloading $(sh "$SCRIPT/adblock.sh" name) hosts, large lists can take a minute..."
             ADBLOCK_ANNOUNCED=1 sh "$SCRIPT/adblock.sh" fetch 2>&1 | tee -a "$INSTALL_LOG"
         fi
-        if [ -s "$FLAG/adblock_hosts" ]; then
-            debug " ✦ Building ad block hosts, please wait..."
-        fi
-        if [ -s "$FLAG/adblock_hosts" ] && ADBLOCK_MODDIR="$MODPATH" sh "$SCRIPT/adblock.sh" apply && [ "$(head -n 1 "$MODPATH/system/etc/hosts" 2>/dev/null)" = "# Integrity Box ad block" ]; then
-            debug " ✦ Ad block hosts generated"
+        debug " ✦ Building hosts file, please wait..."
+        if ADBLOCK_MODDIR="$MODPATH" sh "$SCRIPT/adblock.sh" apply && [ "$(head -n 1 "$MODPATH/system/etc/hosts" 2>/dev/null)" = "# Integrity Box ad block" ]; then
+            debug " ✦ Hosts file generated"
         else
             [ -f "$MODPATH/system/etc/hosts" ] || generate_hosts_block
-            debug " ✗ Ad block hosts not generated, press the Action button after reboot"
+            debug " ✗ Hosts file not generated, press the Action button after reboot"
         fi
     fi
 fi
@@ -731,4 +751,3 @@ fi
 request_hot_install
 display_footer
 [ "$MODULE_HOT_INSTALL_REQUEST" = "true" ] || exit 0
-
