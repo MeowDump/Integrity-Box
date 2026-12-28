@@ -1,0 +1,48 @@
+#FPS:ASUS ROG Phone 8 Pro
+# ASUS ROG Phone 8 Pro (ASUS_AI2401)
+# Values taken from a real asus_ai2401 firmware dump:
+#   qssi_64-user-14-UKQ1.231003.002-34.1420.1420.407-0-release-keys
+# OTA-specific fields absent from the verified source are left out
+# rather than guessed.
+
+# ──────────────────────────
+# BUILD IDENTITY
+# ──────────────────────────
+ro.build.id=UKQ1.231003.002
+ro.build.version.incremental=34.1420.1420.407-0
+
+ro.build.type=user
+ro.build.tags=release-keys
+ro.build.flavor=WW_AI2401-user
+
+ro.build.fingerprint=asus/WW_AI2401/ASUS_AI2401:14/UKQ1.231003.002/34.1420.1420.407-0:user/release-keys
+ro.build.description=WW_AI2401-user 14 UKQ1.231003.002 34.1420.1420.407-0 release-keys
+ro.build.product=ASUS_AI2401
+ro.build.characteristics=default
+
+# ──────────────────────────
+# ANDROID VERSION
+# ──────────────────────────
+ro.build.version.release=14
+ro.build.version.sdk=34
+ro.build.version.preview_sdk=0
+ro.build.version.codename=REL
+ro.build.version.all_codenames=REL
+
+# ──────────────────────────
+# PRODUCT / DEVICE
+# ──────────────────────────
+ro.product.brand=asus
+ro.product.name=WW_AI2401
+ro.product.model=ASUS_AI2401
+ro.product.device=ASUS_AI2401
+ro.product.manufacturer=asus
+ro.product.board=pineapple
+
+# ──────────────────────────
+# HARDWARE / SOC
+# ──────────────────────────
+ro.hardware=qcom
+ro.board.platform=pineapple
+ro.soc.manufacturer=Qualcomm
+ro.soc.model=SM8650

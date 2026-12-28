@@ -106,41 +106,41 @@ download_with_fallback() {
     return 1
 }
 
-echo " ✦ Fetching google revocation list..."
+echo " ✦ $(t "Fetching google revocation list...")"
 
 detect_downloader
 
 if ! download_with_fallback; then
     rm -f "$TMP"
-    echo " ✖ Download failed. Check your internet connection and try again."
-    echo " ✦ Existing status.json was not changed."
+    echo " ✖ $(t "Download failed. Check your internet connection and try again.")"
+    echo " ✦ $(t "Existing status.json was not changed.")"
     exit 1
 fi
 
 if [ ! -s "$TMP" ]; then
-    echo " ✖ Downloaded file is empty. Existing status.json was not changed."
+    echo " ✖ $(t "Downloaded file is empty. Existing status.json was not changed.")"
     exit 1
 fi
 
 if ! mkdir -p "$(dirname "$DEST")"; then
-    echo " ✖ Failed to create destination directory."
+    echo " ✖ $(t "Failed to create destination directory.")"
     exit 1
 fi
 
 if ! chmod 0664 "$TMP"; then
-    echo " ✖ Failed to set file permissions."
+    echo " ✖ $(t "Failed to set file permissions.")"
     exit 1
 fi
 
 if ! mv -f "$TMP" "$DEST"; then
-    echo " ✖ Failed to install status.json."
+    echo " ✖ $(t "Failed to install status.json.")"
     exit 1
 fi
 
 chmod 0664 "$DEST" || {
-    echo " ✖ File downloaded, but failed to set permissions."
+    echo " ✖ $(t "File downloaded, but failed to set permissions.")"
     exit 1
 }
 
-echo " ✦ Updated keybox revocation list"
+echo " ✦ $(t "Updated keybox revocation list")"
 echo " "

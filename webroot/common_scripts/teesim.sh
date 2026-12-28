@@ -23,6 +23,20 @@
 #
 # ======================================================================
 
+# Standalone action-console translator
+IB_ALANG_DIR="/data/adb/modules/integrity-box/webroot/common_scripts/lang"
+IB_ALANG=$(cat /data/adb/Box-Brain/action_lang 2>/dev/null | tr -d '[:cntrl:][:space:]')
+case "$IB_ALANG" in ''|*[!a-zA-Z_]*) IB_ALANG=en ;; esac
+t() {
+    case "$IB_ALANG" in en) printf '%s' "$1"; return ;; esac
+    _tf="$IB_ALANG_DIR/$IB_ALANG.txt"
+    if [ -f "$_tf" ]; then
+        _tv=$(awk -F'\t' -v k="$1" '$1==k{print $2; exit}' "$_tf")
+        [ -n "$_tv" ] && { printf '%s' "$_tv"; return; }
+    fi
+    printf '%s' "$1"
+}
+
 TSIM_DIR="/data/adb/teesim"
 CONFIG_JSON="$TSIM_DIR/config.json"
 PIF_PROP="/data/adb/modules/integrity-box/integrity.box.prop"
@@ -120,7 +134,7 @@ function json_ok(s,    i, n, c, stack, instr, esc, want) {
 
 fail() {
     rm -f "$TMP" "$APPS_TMP"
-    echo "teesim: $1" >&2
+    echo "teesim: $(t "$1")" >&2
     exit 0
 }
 

@@ -1,0 +1,48 @@
+#FPS:Samsung Galaxy S24 Ultra
+# Samsung Galaxy S24 Ultra (SM-S928B)
+# Values taken from a real e3q firmware dump:
+#   e3qxxx-user-14-UP1A.231005.007-S928BXXU1AWM9-release-keys
+# OTA-specific fields absent from the verified source are left out
+# rather than guessed.
+
+# ──────────────────────────
+# BUILD IDENTITY
+# ──────────────────────────
+ro.build.id=UP1A.231005.007
+ro.build.version.incremental=S928BXXU1AWM9
+
+ro.build.type=user
+ro.build.tags=release-keys
+ro.build.flavor=e3qxxx-user
+
+ro.build.fingerprint=samsung/e3qxxx/e3q:14/UP1A.231005.007/S928BXXU1AWM9:user/release-keys
+ro.build.description=e3qxxx-user 14 UP1A.231005.007 S928BXXU1AWM9 release-keys
+ro.build.product=e3q
+ro.build.characteristics=phone
+
+# ──────────────────────────
+# ANDROID VERSION
+# ──────────────────────────
+ro.build.version.release=14
+ro.build.version.sdk=34
+ro.build.version.preview_sdk=0
+ro.build.version.codename=REL
+ro.build.version.all_codenames=REL
+
+# ──────────────────────────
+# PRODUCT / DEVICE
+# ──────────────────────────
+ro.product.brand=samsung
+ro.product.name=e3qxxx
+ro.product.model=SM-S928B
+ro.product.device=e3q
+ro.product.manufacturer=samsung
+ro.product.board=pineapple
+
+# ──────────────────────────
+# HARDWARE / SOC
+# ──────────────────────────
+ro.hardware=qcom
+ro.board.platform=pineapple
+ro.soc.manufacturer=Qualcomm
+ro.soc.model=SM8650

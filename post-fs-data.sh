@@ -31,6 +31,18 @@ boot="/data/adb/service.d"
 backend="$MODPATH/webroot/common_scripts"
 mkdir -p "$BOX/Integrity-Box-Logs"
 
+# Some Magisk setups do not end up applying this module's sepolicy.rule, so
+# zygote is denied access to /data/adb and cannot load the Zygisk code.
+# Re-apply the rules live, one statement at a time so that an unknown type on
+# this device can't skip the rest. Applying an already-present rule is a no-op.
+# KernelSU and APatch apply the rule reliably, so this is Magisk-only.
+if [ -z "$KSU" ] && [ -z "$APATCH" ] && command -v magiskpolicy >/dev/null 2>&1 && [ -f "$MODPATH/sepolicy.rule" ]; then
+    while IFS= read -r rule || [ -n "$rule" ]; do
+        case "$rule" in ''|'#'*) continue ;; esac
+        magiskpolicy --live "$rule" >/dev/null 2>&1 || true
+    done < "$MODPATH/sepolicy.rule"
+fi
+
 # Run cleanup on boot
 sh "$backend/cleanup.sh" || true
 [ ! -d "$MODPATH/toolkit/BootConfiguration" ] || rm -rf "$MODPATH/toolkit/BootConfiguration"

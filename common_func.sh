@@ -29,6 +29,27 @@ LOG_FILE="/data/adb/Box-Brain/Integrity-Box-Logs/action.log"
 
 mkdir -p "$RECORD"
 
+# Action console localization
+IB_ALANG_DIR="/data/adb/modules/integrity-box/webroot/common_scripts/lang"
+IB_ALANG=$(cat "$BOX/action_lang" 2>/dev/null | tr -d '[:cntrl:][:space:]')
+case "$IB_ALANG" in ''|*[!a-zA-Z_]*) IB_ALANG=en ;; esac
+
+t() {
+    case "$IB_ALANG" in en) printf '%s' "$1"; return ;; esac
+    _tf="$IB_ALANG_DIR/$IB_ALANG.txt"
+    if [ -f "$_tf" ]; then
+        _tv=$(awk -F'\t' -v k="$1" '$1==k{print $2; exit}' "$_tf")
+        [ -n "$_tv" ] && { printf '%s' "$_tv"; return; }
+    fi
+    printf '%s' "$1"
+}
+
+tf() {
+    _tfmt=$(t "$1"); shift
+    # shellcheck disable=SC2059
+    printf "$_tfmt" "$@"
+}
+
 record() { # record <file> <message>
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $2" >> "$RECORD/$1"
 }
@@ -330,6 +351,13 @@ update_module_description() {
     DESC="[built-in tricky store] •• $MODEL | $ID"
   fi
 
+  # The user turned the built-in TrickyStore off in Zygiskless mode (so their
+  # ROM's own store handles attestation). Say so last, otherwise the block
+  # above would still advertise the built-in store as active.
+  if [ ! -d "$MODPATH/zygisk" ] && [ -f "$BRAIN/disable-builtin-trickystore" ]; then
+    DESC="⏤͟͞𝗕𝗨𝗜𝗟𝗧-𝗜𝗡 𝗧𝗦 𝗢𝗙𝗙 🚫 •• $DEVICE | $PATCH"
+  fi
+
   "$bb" sed -i '/^description=/d' "$PROP"
   echo "description=$DESC" >> "$PROP"
 }
@@ -504,7 +532,7 @@ update_targets() {
 
   # Ensure the target directory exists.
   if ! mkdir -p "$TARGET_DIR" 2>/dev/null; then
-    echo " ✖ Failed to create Tricky Store directory."
+    echo " ✖ $(t "Failed to create Tricky Store directory.")"
     _restore_target_update_state
     unset -f _restore_target_update_state
     return 1
@@ -513,7 +541,7 @@ update_targets() {
   # Temporarily disable SELinux enforcement
   if [ ! -f "$SKIP_FILE" ] && [ "$orig_selinux" = "Enforcing" ]; then
     if ! setenforce 0 2>/dev/null; then
-      echo " ✖ Failed to change SELinux mode."
+      echo " ✖ $(t "Failed to change SELinux mode.")"
       _restore_target_update_state
       unset -f _restore_target_update_state
       return 1
@@ -524,9 +552,9 @@ update_targets() {
   if [ -f "$TARGET" ]; then
     if mv -f "$TARGET" "$BACKUP"; then
       made_backup=1
-      echo " ✦ Backing up existing targets"
+      echo " ✦ $(t "Backing up existing targets")"
     else
-      echo " ✖ Failed to back up existing targets."
+      echo " ✖ $(t "Failed to back up existing targets.")"
       _restore_target_update_state
       unset -f _restore_target_update_state
       return 1
@@ -563,7 +591,7 @@ update_targets() {
   # Normalize and deduplicate targets.
   if ! sed -i 's/^[[:space:]]*//;s/[[:space:]]*$//' "$TMP" ||
      ! sort -u "$TMP" -o "$TMP"; then
-    echo " ✖ Failed to prepare target list."
+    echo " ✖ $(t "Failed to prepare target list.")"
     [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
     _restore_target_update_state
     unset -f _restore_target_update_state
@@ -574,7 +602,7 @@ update_targets() {
   if [ -s "$BLACKLIST" ]; then
     if ! sed -i 's/^[[:space:]]*//;s/[[:space:]]*$//' "$BLACKLIST" ||
        ! grep -Fvxf "$BLACKLIST" "$TMP" > "${TMP}.filtered"; then
-      echo " ✖ Failed to apply blacklist."
+      echo " ✖ $(t "Failed to apply blacklist.")"
       [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
       _restore_target_update_state
       unset -f _restore_target_update_state
@@ -582,16 +610,16 @@ update_targets() {
     fi
 
     mv -f "${TMP}.filtered" "$TMP" || {
-      echo " ✖ Failed to save filtered target list."
+      echo " ✖ $(t "Failed to save filtered target list.")"
       [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
       _restore_target_update_state
       unset -f _restore_target_update_state
       return 1
     }
 
-    echo " ✦ Filtering blacklisted packages"
+    echo " ✦ $(t "Filtering blacklisted packages")"
   else
-    echo " ✦ No blacklist configured. Skipping.."
+    echo " ✦ $(t "No blacklist configured. Skipping..")"
   fi
 
   # Apply RKP markers independently of TEE status.
@@ -602,13 +630,13 @@ update_targets() {
       -e '/^io.github.qwq233.keyattestation$/s/$/?/' \
       -e '/^io.github.vvb2060.keyattestation$/s/$/?/' \
       -e '/^com.eltavine.duckdetector$/s/$/?/' "$TMP"; then
-      echo " ✖ Failed to apply RKP target markers."
+      echo " ✖ $(t "Failed to apply RKP target markers.")"
       [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
       _restore_target_update_state
       unset -f _restore_target_update_state
       return 1
     fi
-    echo " ✦ RKP support has been added"
+    echo " ✦ $(t "RKP support has been added")"
   fi
 
   # Mark remaining targets for broken TEE devices.
@@ -616,22 +644,22 @@ update_targets() {
     if ! sed -i \
       -e '/^[^?]*$/s/$/!/' \
       "$TMP"; then
-      echo " ✖ Failed to apply TEE markers."
+      echo " ✖ $(t "Failed to apply TEE markers.")"
       [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
       _restore_target_update_state
       unset -f _restore_target_update_state
       return 1
     fi
-    echo " ✦ Extended support for broken TEE devices"
+    echo " ✦ $(t "Extended support for broken TEE devices")"
   fi
 
   # Install the new target list.
   if mv -f "$TMP" "$TARGET"; then
     success=1
-    echo " ✦ Target verification succeed"
+    echo " ✦ $(t "Target verification succeed")"
     echo " "
   else
-    echo " ✖ Failed to update target packages."
+    echo " ✖ $(t "Failed to update target packages.")"
     echo " "
     [ "$made_backup" -eq 1 ] && mv -f "$BACKUP" "$TARGET"
   fi
@@ -660,7 +688,7 @@ handle_security_patch() {
 
   # Ensure Box-Brain directory exists
   if ! mkdir -p "$BOX" 2>/dev/null; then
-    echo " ✖ Failed to create Box-Brain directory."
+    echo " ✖ $(t "Failed to create Box-Brain directory.")"
     return 1
   fi
 
@@ -681,7 +709,7 @@ handle_security_patch() {
   if [ -n "$SRC_DATE" ]; then
     PATCH_DATE="$SRC_DATE"
     if ! printf '%s\n' "$PATCH_DATE" > "$PATCH_FILE" 2>>"$PATCH_LOG"; then
-      echo " ✖ Failed to write $PATCH_FILE"
+      echo " ✖ $(tf "Failed to write %s" "$PATCH_FILE")"
       return 1
     fi
   elif [ -s "$PATCH_FILE" ] &&
@@ -689,57 +717,57 @@ handle_security_patch() {
     # Fall back to the previously saved date
     PATCH_DATE="$(tr -d ' \t\r\n' < "$PATCH_FILE")"
   else
-    echo " ✖ No valid SECURITY_PATCH found in integrity.box.prop or $PATCH_FILE"
+    echo " ✖ $(tf "No valid SECURITY_PATCH found in integrity.box.prop or %s" "$PATCH_FILE")"
     echo " ✖ Security patch handling aborted." >> "$PATCH_LOG"
     return 1
   fi
 
   if ! mkdir -p "${FILE_PATH%/*}" 2>/dev/null; then
-    echo " ✖ Failed to create Tricky Store directory."
+    echo " ✖ $(t "Failed to create Tricky Store directory.")"
     return 1
   fi
 
   # Write security_patch.txt based on patch flag
   if [ -f "$PATCH_FLAG" ]; then
     if ! echo "system=prop" > "$FILE_PATH" 2>>"$PATCH_LOG"; then
-      echo " ✖ Failed to write security patch configuration."
+      echo " ✖ $(t "Failed to write security patch configuration.")"
       return 1
     fi
 
-    echo " ✦ Updated Patch to Stock"
+    echo " ✦ $(t "Updated Patch to Stock")"
   else
     if ! echo "all=$PATCH_DATE" > "$FILE_PATH" 2>>"$PATCH_LOG"; then
-      echo " ✖ Failed to write security patch configuration."
+      echo " ✖ $(t "Failed to write security patch configuration.")"
       return 1
     fi
 
-    echo " ✦ Spoofed Attestation Patch to $PATCH_DATE"
+    echo " ✦ $(tf "Spoofed Attestation Patch to %s" "$PATCH_DATE")"
 
     CURRENT_PROP="$(getprop "$PROP_MAIN" | tr -d ' \t\r\n')"
     echo "Current $PROP_MAIN: $CURRENT_PROP" >> "$PATCH_LOG"
 
     # Skip resetprop if skip file exists
     if [ -f "$SKIP_FILE" ]; then
-      echo " ✦ Skip patch is ON, skipping resetprop"
+      echo " ✦ $(t "Skip patch is ON, skipping resetprop")"
 
     # Skip resetprop only for Oplus devices
     elif [ "$BRAND_PROP" = "oplus" ]; then
-      echo " ✦ Skipped patch due to 1+ hardware issues"
+      echo " ✦ $(t "Skipped patch due to 1+ hardware issues")"
 
     else
       if [ "$CURRENT_PROP" != "$PATCH_DATE" ]; then
         if command -v resetprop >/dev/null 2>&1; then
           if $RESETPROP "$PROP_MAIN" "$PATCH_DATE"; then
             run_compact
-            echo " ✦ Patched $PROP_MAIN to $PATCH_DATE"
+            echo " ✦ $(tf "Patched %s to %s" "$PROP_MAIN" "$PATCH_DATE")"
           else
-            echo " ✖ Unable to update $PROP_MAIN"
+            echo " ✖ $(tf "Unable to update %s" "$PROP_MAIN")"
           fi
         else
-          echo " ✖ resetprop not found"
+          echo " ✖ $(t "resetprop not found")"
         fi
       else
-        echo " ✦ Android Patch spoofed to latest Pixel release"
+        echo " ✦ $(t "Android Patch spoofed to latest Pixel release")"
       fi
     fi
   fi
@@ -976,7 +1004,7 @@ handle_delay() {
   [ -f "/data/adb/Box-Brain/wait" ] || return 0
 
   echo
-  echo " Closing in 10 seconds..."
+  echo " $(t "Closing in 10 seconds...")"
   sleep 10
 }
 
@@ -990,7 +1018,7 @@ restart_google_services() {
     kill_process "$proc"
   done
 
-  echo " ✦ Killed Google Service Processes"
+  echo " ✦ $(t "Killed Google Service Processes")"
 }
 
 hide_recovery_folders() {
@@ -1349,23 +1377,23 @@ reset_tricky_store() {
 
     if [ -f "$FORCE" ]; then
         rm -f "$FORCE"
-        log " ✦ Key reset forced by user,"
-        log "   dropping stored TrickyStore keys"
+        log " ✦ $(t "Key reset forced by user,")"
+        log "   $(t "dropping stored TrickyStore keys")"
     elif [ -z "$current" ]; then
-        log " ✦ No keybox installed,"
-        log "   keeping existing keybox"
+        log " ✦ $(t "No keybox installed,")"
+        log "   $(t "keeping existing keybox")"
         purge=0
     elif [ -z "$previous" ]; then
-        log " ✦ First run with this keybox,"
-        log "   keeping existing keybox"
+        log " ✦ $(t "First run with this keybox,")"
+        log "   $(t "keeping existing keybox")"
         purge=0
     elif [ "$current" = "$previous" ]; then
 #        log " ✦ Keybox unchanged"
-#        log "   keeping existing keybox"
+#        log "   $(t "keeping existing keybox")"
         purge=0
     else
-        log " ✦ New keybox detected,"
-        log "   dropping stored TrickyStore keys"
+        log " ✦ $(t "New keybox detected,")"
+        log "   $(t "dropping stored TrickyStore keys")"
     fi
 
     if [ "$purge" = 1 ]; then
@@ -1383,11 +1411,11 @@ reset_tricky_store() {
     if [ -n "$current" ]; then
         mkdir -p "$BOX" 2>/dev/null
         printf '%s\n' "$current" > "$STATE" 2>/dev/null ||
-            log " ✦ Failed to record the keybox fingerprint"
+            log " ✦ $(t "Failed to record the keybox fingerprint")"
     fi
     
     if [ -d "/sdcard/Reset" ]; then
        sh "/data/adb/modules/integrity-box/webroot/common_scripts/killer.sh" || true
-       log " ✦ Built-in Tricky Box is disabled "
+       log " ✦ $(t "Built-in Tricky Box is disabled") "
     fi
 }

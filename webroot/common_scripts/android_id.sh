@@ -161,11 +161,19 @@ apps() {
         values "$WORK/orig.xml" > "$WORK/orig"
     fi
     touch "$CHANGED" 2>/dev/null
+    # Prefer the uid-aware listing. Some devices don't support "--user 0"
+    # here and return nothing, so fall back to the plain -U listing, then to
+    # resolving the uid from the app's data directory.
     pm list packages "$flag" -U --user 0 2>/dev/null > "$WORK/pkgs"
-    if ! grep -q ' uid:' "$WORK/pkgs"; then
+    grep -q ' uid:[0-9]' "$WORK/pkgs" || pm list packages "$flag" -U 2>/dev/null > "$WORK/pkgs"
+    if ! grep -q ' uid:[0-9]' "$WORK/pkgs"; then
         pm list packages "$flag" 2>/dev/null | while IFS= read -r line; do
             p="${line#package:}"
-            echo "package:$p uid:$(stat -c %u "/data/data/$p" 2>/dev/null)"
+            [ -n "$p" ] || continue
+            u="$(stat -c %u "/data/data/$p" 2>/dev/null)"
+            [ -n "$u" ] || u="$(stat -c %u "/data/user/0/$p" 2>/dev/null)"
+            [ -n "$u" ] || u="$(stat -c %u "/data/user_de/0/$p" 2>/dev/null)"
+            echo "package:$p uid:${u:-0}"
         done > "$WORK/pkgs"
     fi
     awk -v cur="$WORK/cur" -v orig="$WORK/orig" -v changed="$CHANGED" '

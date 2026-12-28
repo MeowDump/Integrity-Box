@@ -170,8 +170,8 @@ report_optins() {
         ap_log "ERROR: action.sh missing; PIF and keybox update cannot run"
         return 1
     fi
-    ap_log "Updating PIF and keybox via action.sh"
-    sh "$action_script"; action_rc=$?
+    ap_log "Updating PIF and keybox via action.sh (skip flags ignored)"
+    IB_AUTOPILOT=1 sh "$action_script"; action_rc=$?
     if [ "$action_rc" -eq 0 ]; then ap_log "PIF and keybox update completed successfully"; return 0; fi
     ap_log "ERROR: PIF and keybox update failed rc=$action_rc"
     return 1

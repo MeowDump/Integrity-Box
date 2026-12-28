@@ -6,6 +6,7 @@ const ANNOUNCEMENT_URL = "https://raw.githubusercontent.com/MeowDump/Integrity-B
 const LOG_PAGE_SIZE = 160;
 const UI_CACHE_NAME = "integrity-box-ui-v2";
 const UI_SETTINGS_FILE = `${BOXBRAIN}/integrity_box_ui_settings`;
+const ACTION_LANG_FILE = `${BOXBRAIN}/action_lang`;
 const UI_DEFAULTS = {scale:90,fullscreen:true,backgroundMusic:false,edgeSwipe:true,edgeTap:false,backButton:true,tabSwipe:true,gestureRight:false,openingToasts:true,skipIntro:false,uiCache:true,lang:"en",customFontEnabled:true,tileSize:95,animations:true};
 let uiSettings = {...UI_DEFAULTS};
 (function hydrateUISettings(){
@@ -128,7 +129,7 @@ async function setUISetting(key,value){uiSettings[key]=value;persistUISettings()
 let selectedLog = null, logLines = [], logOffset = 0, activeLogLevel = "ALL", logSearch = "", logDate = "";
 const modalBackdrop = document.getElementById("modal-backdrop"), modalTitle = document.getElementById("modal-title"), modalOutput = document.getElementById("modal-output"), modalClose = document.getElementById("modal-close");
 let openingToastsEnabled=true;
-const messageMap={kill:{success:"DroidGuard has been restarted",type:"info"},user:{start:"Blacklist Unnecessary Apps",type:"info"},stop:{success:"Switched to Blacklist Mode",type:"info"},start:{success:"Switched to Whitelist Mode",type:"info"},xml:{start:"Scanning xml files..",type:"info"},repair:{start:"Let's fix everything together",type:"info"},conflict:{start:"Choose ROOT implementation..",type:"info"},pixel:{start:"Spoof your device to app",type:"info"},patch:{start:"Opening configuration..",type:"info"},aosp:{success:"Switched to AOSP Keybox",type:"info"},"resetprop.sh":{success:"Done, Reopen detector to check",type:"info"},selinux:{success:"Spoofed to Enforcing",type:"info"},piffork:{start:"All changes will be applied immediately",type:"info"},propspoofer:{start:"These will be applied till reboot",type:"info"},nogms:{success:"Reboot to apply changes",type:"info"},yesgms:{start:"Reboot to apply changes",type:"info"},"key.sh":{success:"Keybox has been updated",type:"info"},flags:{start:"These requires Reboot / Action",type:"info"},ctrl:{start:"For those using ROM inbuilt spoofing",type:"info"},"force_override.sh":{start:"Done",type:"info"},pif:{start:"You can update fingerprint without internet",type:"info"},vending:{start:"This will clear data of Play Services & Store",type:"info"},zygisknext:{start:"Whatever you say cutie",type:"info"},cache:{start:"This will delete temporary unnecessary files",type:"info"},hide:{start:"This will hide basic sus paths",type:"info"},scanner:{start:"Click on Run Scan",success:"Detection Complete",type:"info"},support:{start:"Become a Supporter",type:"info"},report:{start:"What's wrong buddy?",type:"info"},status:{start:"Informs you about keybox & fingerprint validity",type:"info"},"hma.sh":{success:"Done",type:"info"},ulock:{success:"Done",type:"info"},nuke:{start:"Coming Soon",type:"info"},spoofing:{start:"These are for custom ROM users",type:"info"},downloader:{start:"Some useful stuff you may need",type:"info"},hash:{start:"Paste your boot hash buddy",success:"Boot hash operation complete",type:"success"}};
+const messageMap={kill:{success:"DroidGuard has been restarted",type:"info"},user:{start:"Blacklist Unnecessary Apps",type:"info"},stop:{success:"Switched to Blacklist Mode",type:"info"},start:{success:"Switched to Whitelist Mode",type:"info"},xml:{start:"Scanning xml files..",type:"info"},repair:{start:"Let's fix everything together",type:"info"},conflict:{start:"Choose ROOT implementation..",type:"info"},pixel:{start:"Pick a flagship device to boost game FPS",type:"info"},patch:{start:"Opening configuration..",type:"info"},aosp:{success:"Switched to AOSP Keybox",type:"info"},"resetprop.sh":{success:"Done, Reopen detector to check",type:"info"},selinux:{success:"Spoofed to Enforcing",type:"info"},piffork:{start:"All changes will be applied immediately",type:"info"},propspoofer:{start:"These will be applied till reboot",type:"info"},nogms:{success:"Reboot to apply changes",type:"info"},yesgms:{start:"Reboot to apply changes",type:"info"},"key.sh":{success:"Keybox has been updated",type:"info"},flags:{start:"These requires Reboot / Action",type:"info"},ctrl:{start:"For those using ROM inbuilt spoofing",type:"info"},"force_override.sh":{start:"Done",type:"info"},pif:{start:"You can update fingerprint without internet",type:"info"},vending:{start:"This will clear data of Play Services & Store",type:"info"},zygisknext:{start:"Whatever you say cutie",type:"info"},cache:{start:"This will delete temporary unnecessary files",type:"info"},hide:{start:"This will hide basic sus paths",type:"info"},scanner:{start:"Click on Run Scan",success:"Detection Complete",type:"info"},support:{start:"Become a Supporter",type:"info"},report:{start:"What's wrong buddy?",type:"info"},status:{start:"Informs you about keybox & fingerprint validity",type:"info"},"hma.sh":{success:"Done",type:"info"},ulock:{success:"Done",type:"info"},nuke:{start:"Coming Soon",type:"info"},spoofing:{start:"These are for custom ROM users",type:"info"},downloader:{start:"Some useful stuff you may need",type:"info"},hash:{start:"Paste your boot hash buddy",success:"Boot hash operation complete",type:"success"}};
 function popup(msg,type="info"){try{if(typeof window.toast==="function"){window.toast(String(msg));return}if(window.kernelsu&&typeof window.kernelsu.toast==="function"){window.kernelsu.toast(String(msg));return}if(typeof ksu==="object"&&typeof ksu.toast==="function"){ksu.toast(String(msg));return}}catch{}const n=document.createElement("div");n.className="webui-popup";n.textContent=msg;const colors={error:"#FF4C4C",success:"#0ED000",info:"#1592FF",warn:"#FFB500"};const bg=colors[type]||colors.info;n.style.background=bg+"dd";n.style.color=type==="success"?"#0a1f0f":"#fff";document.body.appendChild(n);requestAnimationFrame(()=>{n.style.top="24px";n.style.opacity="1"});setTimeout(()=>{n.style.top="-80px";n.style.opacity="0";setTimeout(()=>n.remove(),400)},2800)}
 async function runShell(cmd,timeoutMs=15000){
   if(!cmd)throw new Error("Empty shell command");
@@ -720,6 +721,43 @@ async function overviewLoadModules(){
     list.append(empty);count.textContent="Unavailable";
   }
 }
+const SELFTEST_SCRIPT=`${MODDIR}/selftest.sh`;
+let selfTestText="";
+async function runSelfTest(){
+  const list=document.getElementById("overview-selftest");
+  const summary=document.getElementById("overview-selftest-summary");
+  if(!list)return;
+  const fail=()=>{list.innerHTML='<div class="selftest-empty i18n-skip">Could not run the self-test.</div>';if(summary){summary.textContent="Self-test unavailable";summary.dataset.verdict=""}selfTestText=""};
+  try{
+    const raw=await runShell(`sh ${shellQuote(SELFTEST_SCRIPT)} run 2>/dev/null`,20000);
+    const rows=raw.split("\n").map(l=>l.split("\t")).filter(p=>p.length>=3&&p[1]);
+    if(!rows.length){fail();return}
+    const rank={bad:0,warn:1,ok:2};
+    rows.sort((a,b)=>(rank[a[0]]??3)-(rank[b[0]]??3));
+    const label={ok:"OK",warn:"CHECK",bad:"PROBLEM"};
+    list.innerHTML="";
+    const bodyLines=[];
+    let bad=0,warn=0;
+    for(const [verdict,title,detail] of rows){
+      if(verdict==="bad")bad++;else if(verdict==="warn")warn++;
+      const item=document.createElement("div");
+      item.className="selftest-item";item.dataset.verdict=verdict;
+      const dot=document.createElement("span");dot.className="selftest-dot";dot.setAttribute("aria-hidden","true");
+      const body=document.createElement("div");body.className="selftest-body";
+      const h=document.createElement("strong");h.className="i18n-skip";h.textContent=title;
+      const p=document.createElement("span");p.className="selftest-detail i18n-skip";p.textContent=detail||"";
+      body.appendChild(h);body.appendChild(p);
+      item.appendChild(dot);item.appendChild(body);
+      list.appendChild(item);
+      bodyLines.push(`[${label[verdict]||verdict}] ${title}`,detail||"","");
+    }
+    const verdictText=bad?`${bad} ${bad===1?"problem needs":"problems need"} your attention`
+      :warn?`${warn} ${warn===1?"thing is":"things are"} worth a look`
+      :"Everything looks good";
+    if(summary){summary.textContent=verdictText;summary.dataset.verdict=bad?"bad":warn?"warn":"ok"}
+    selfTestText=["DETECTION SELF-TEST","Summary: "+verdictText,""].concat(bodyLines).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+  }catch(e){fail()}
+}
 async function updateDashboard(force=false){
   const now=Date.now();
   if(!force&&window.__ibOverviewLoaded&&now-(window.__ibOverviewLastRun||0)<30000)return;
@@ -752,7 +790,7 @@ async function updateDashboard(force=false){
   }catch(e){console.warn("System information query failed",e)}
   const jobs=[
     (async()=>{try{const r=await runShell("if command -v magisk >/dev/null 2>&1; then echo Magisk; elif [ -d /data/adb/ksu ] || command -v ksud >/dev/null 2>&1; then echo KernelSU; elif [ -d /data/adb/ap ] || command -v apd >/dev/null 2>&1; then echo APatch; else echo Unknown; fi");const e=document.getElementById("overview-root");if(e)e.textContent=r.trim()||"Unknown"}catch{const e=document.getElementById("overview-root");if(e)e.textContent="Unavailable"}})(),
-    overviewTrackApps(),overviewDetectWebView(),overviewLoadModules(),overviewCountUserApps()
+    overviewTrackApps(),overviewDetectWebView(),overviewLoadModules(),overviewCountUserApps(),runSelfTest()
   ];
   await Promise.all(jobs);
   const config=`B=${BOXBRAIN}; M=/data/adb/modules/integrity-box; printf 'LINEAGE='; if getprop ro.lineage.version | grep -qi lineage || getprop ro.build.display.id | grep -qi lineage || getprop ro.build.version.incremental | grep -qi lineage; then echo Detected; else echo Spoofed; fi; printf 'PIXEL='; [ -f "$M/integrity.box.prop" ] && awk -F= '/^MODEL=/{print $2;exit}' "$M/integrity.box.prop" || echo None; printf 'TARGET='; [ -f /data/adb/tricky_store/target.txt ] && awk 'NF{n++} END{print n+0}' /data/adb/tricky_store/target.txt || echo 0; printf 'APPS='; [ -f "$M/apps.txt" ] && awk 'NF{n++} END{print n+0}' "$M/apps.txt" || echo 0; printf 'ZYGOTE='; [ -e "$M/stop" ] && echo Disabled || echo Enabled; printf 'ZYGISKLESS='; [ -d "$M/zygisk" ] && echo Disabled || echo Enabled; printf 'BLACKLIST='; [ -f "$B/blacklist.txt" ] && awk 'NF{n++} END{print n+0}' "$B/blacklist.txt" || echo 0; printf 'ADVANCED='; [ -e "$B/PIF/advanced" ] && echo Enabled || echo Disabled; printf 'ROM='; if [ -e "$B/disablevending" ] && [ -e "$B/disablegms" ]; then echo Disabled; elif [ -e "$B/disablevending" ] || [ -e "$B/disablegms" ]; then echo 'Partially disabled'; else echo 'Not configured'; fi; printf 'HASH='; [ -s "$B/hash.txt" ] && echo Configured || echo Disabled; printf 'SELINUX='; getenforce 2>/dev/null || echo Unknown; printf 'EXPIRY='; grep -i 'Estimated Expiry' "$M/integrity.box.prop" 2>/dev/null | head -n1 | cut -d':' -f2-`;
@@ -1124,6 +1162,56 @@ function ensureLanguagePicker(){
   languagePickerOverlay.addEventListener('click',event=>{if(event.target===languagePickerOverlay)closeLanguagePicker()});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&languagePickerOverlay?.classList.contains('is-open'))closeLanguagePicker()});
 }
+let actionLangDelegationBound=false;
+async function writeActionLang(code){
+  try{
+    await runShell(`mkdir -p ${shellQuote(BOXBRAIN)} && printf '%s' ${shellQuote(code)} > ${shellQuote(ACTION_LANG_FILE)}`);
+    popup('Action language saved','success');
+  }catch{popup('Could not save action language','error');}
+}
+function openActionLangPicker(){
+  const select=document.getElementById('action-lang-dropdown');
+  if(!select)return;
+  ensureLanguagePicker();
+  if(!languagePickerOverlay)return;
+  const list=languagePickerOverlay.querySelector('.language-picker-options');
+  const current=select.value||'en';
+  list.replaceChildren();
+  [...select.options].forEach(option=>{
+    const button=document.createElement('button');
+    button.type='button'; button.className='language-picker-option';
+    button.textContent=option.textContent.trim(); button.dataset.value=option.value;
+    const selected=option.value===current;
+    button.setAttribute('aria-selected',String(selected));
+    if(selected)button.classList.add('is-selected');
+    button.addEventListener('click',async()=>{
+      select.value=option.value;
+      closeLanguagePicker();
+      await writeActionLang(option.value);
+    });
+    list.appendChild(button);
+  });
+  languagePickerOverlay.classList.add('is-open');
+  languagePickerOverlay.setAttribute('aria-hidden','false');
+  document.body.classList.add('language-picker-open');
+}
+async function initActionLanguageSelector(){
+  const select=document.getElementById('action-lang-dropdown');
+  if(!select)return;
+  ensureLanguagePicker();
+  select.setAttribute('aria-hidden','true');select.tabIndex=-1;
+  try{
+    const cur=(await runShell(`cat ${shellQuote(ACTION_LANG_FILE)} 2>/dev/null`)).trim();
+    select.value=(cur&&[...select.options].some(o=>o.value===cur))?cur:'en';
+  }catch{select.value='en';}
+  if(actionLangDelegationBound)return;
+  actionLangDelegationBound=true;
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.action-lang-setting-row'))return;
+    openActionLangPicker();
+  });
+}
+
 function initLanguageSelector(){
   const selects=document.querySelectorAll('.lang-dropdown-inline');
   if(!selects.length)return;
@@ -1476,6 +1564,8 @@ function initScale(){
 }
 const SYSTEM_PROP="/data/adb/modules/integrity-box/integrity.box.prop";
 const ADBLOCK_SCRIPT=`${MODDIR}/adblock.sh`;
+const UPDATER_SCRIPT=`${MODDIR}/updater.sh`;
+const UPDATE_ITEMS={keybox:"Keybox",target:"Target list",prop:"Build properties"};
 const ADBLOCK_LISTS={adaway:"AdAway",stevenblack:"StevenBlack","1hosts":"1Hosts Lite",goodbyeads:"GoodbyeAds"};
 const systemSettings={state:null,seq:0,ready:false};
 function systemSettingsEls(){
@@ -1484,6 +1574,7 @@ function systemSettingsEls(){
     autopilot:document.getElementById("overview-autopilot-toggle"),
     bootloop:document.getElementById("overview-bootloop-toggle"),
     adblock:document.getElementById("overview-adblock-toggle"),
+    bankingbox:document.getElementById("overview-bankingbox-toggle"),
     picker:document.getElementById("overview-adblock-picker"),
     options:document.getElementById("overview-adblock-options"),
     current:document.getElementById("overview-adblock-current"),
@@ -1531,6 +1622,8 @@ function renderSystemSettings(){
   if(e.autopilot&&!e.autopilot.disabled)e.autopilot.checked=st.autopilot;
   if(e.bootloop&&!e.bootloop.disabled)e.bootloop.checked=st.bootloop;
   if(e.adblock&&!e.adblock.disabled)e.adblock.checked=st.adblock;
+  if(e.bankingbox&&!e.bankingbox.disabled)e.bankingbox.checked=st.bankingbox;
+  if(st.skip)document.querySelectorAll("[data-update-toggle]").forEach(cb=>{if(!cb.dataset.busy)cb.checked=!st.skip[cb.dataset.updateToggle]});
   e.picker?.classList.toggle("hidden",!st.adblock);
   if(!st.adblock){e.options?.classList.add("hidden");e.picker?.setAttribute("aria-expanded","false")}
   if(e.current)e.current.textContent=st.list?ADBLOCK_LISTS[st.list]:"Not selected";
@@ -1550,8 +1643,9 @@ function renderSystemSettings(){
 function renderAdblockStatus(e,st){
   if(!e.abStatus)return;
   const ab=st.ab||{};
-  let text="",state="",count=0;
-  if(ab.conflict){text="Another hosts module is active";state="error"}
+  let text="",state="",count=0,detail="";
+  if(ab.conflict){text="Another hosts module is active";state="error";detail="· "+ab.conflict}
+  else if(st.adblock&&ab.manager==="kernelsu"&&!ab.metamodule){text="No mount module";state="warn";detail="· install Hybrid Mount or Mountify, then reboot"}
   else if(st.adblock&&ab.active>0){text="Active";state="active";count=ab.active}
   else if(st.adblock&&ab.generated>0){text="Reboot required";state="reboot";count=ab.generated}
   else if(st.adblock){text="Hosts file not generated";state="error"}
@@ -1561,22 +1655,23 @@ function renderAdblockStatus(e,st){
   if(e.abStatusText)e.abStatusText.textContent=text;
   e.abCountRow?.classList.toggle("hidden",!count);
   if(e.abCount)e.abCount.textContent=count?count.toLocaleString():"";
-  if(e.abConflict)e.abConflict.textContent=ab.conflict?"· "+ab.conflict:"";
+  if(e.abConflict)e.abConflict.textContent=detail;
   e.abNote?.classList.toggle("hidden",!(state==="active"&&!ab.current&&ab.generated>0));
 }
 async function syncSystemSettings(){
   const seq=++systemSettings.seq;
   const ids=Object.keys(ADBLOCK_LISTS);
-  const cmd=`B=${shellQuote(BOXBRAIN)}; P=${shellQuote(SYSTEM_PROP)}; for f in rkp autopilot bootloop_saver adblock safemode ${ids.map(id=>"adblock_"+id).join(" ")}; do if [ -e "$B/$f" ]; then echo "$f=1"; else echo "$f=0"; fi; done; printf 'photos=%s\\n' "$(grep -m1 '^spoofPhotos=' "$P" 2>/dev/null | cut -d= -f2- | tr -d '\\r')"; printf 'hash=%s\\n' "$(cat "$B/hash.txt" 2>/dev/null | tr -d '\\r\\n')"; printf 'exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_exclusions" 2>/dev/null)"; sh ${shellQuote(ADBLOCK_SCRIPT)} status 2>/dev/null | sed 's/^/ab_/'`;
+  const cmd=`B=${shellQuote(BOXBRAIN)}; P=${shellQuote(SYSTEM_PROP)}; for f in rkp autopilot bootloop_saver adblock safemode skip_keybox skip_target skip_prop ${ids.map(id=>"adblock_"+id).join(" ")}; do if [ -e "$B/$f" ]; then echo "$f=1"; else echo "$f=0"; fi; done; printf 'photos=%s\\n' "$(grep -m1 '^spoofPhotos=' "$P" 2>/dev/null | cut -d= -f2- | tr -d '\\r')"; printf 'hash=%s\\n' "$(cat "$B/hash.txt" 2>/dev/null | tr -d '\\r\\n')"; printf 'exclusions=%s\\n' "$(grep -cv '^[[:space:]]*$' "$B/adblock_exclusions" 2>/dev/null)"; sh ${shellQuote(ADBLOCK_SCRIPT)} status 2>/dev/null | sed 's/^/ab_/'`;
   try{
     const v={};
     (await runShell(cmd)).split("\n").forEach(line=>{const i=line.indexOf("=");if(i>0)v[line.slice(0,i)]=line.slice(i+1).trim()});
     if(seq!==systemSettings.seq)return;
     systemSettings.state={
-      rkp:v.rkp==="1",autopilot:v.autopilot==="1",bootloop:v.bootloop_saver==="1",adblock:v.adblock==="1",safemode:v.safemode==="1",
+      rkp:v.rkp==="1",autopilot:v.autopilot==="1",bootloop:v.bootloop_saver==="1",adblock:v.adblock==="1",bankingbox:v.ab_bankingbox==="1",safemode:v.safemode==="1",
+      skip:{keybox:v.skip_keybox==="1",target:v.skip_target==="1",prop:v.skip_prop==="1"},
       list:ids.find(id=>v["adblock_"+id]==="1")||"",
       photos:v.photos==="1",hash:v.hash||"",exclusions:parseInt(v.exclusions,10)||0,
-      ab:{conflict:v.ab_conflict||"",generated:parseInt(v.ab_generated,10)||0,active:parseInt(v.ab_active,10)||0,current:v.ab_current==="1"}
+      ab:{conflict:v.ab_conflict||"",generated:parseInt(v.ab_generated,10)||0,active:parseInt(v.ab_active,10)||0,current:v.ab_current==="1",manager:v.ab_manager||"",metamodule:v.ab_metamodule==="1"}
     };
     renderSystemSettings();
   }catch(error){
@@ -1890,8 +1985,24 @@ function showAdblockProgress(text){
   e.abNote?.classList.add("hidden");
   if(e.abConflict)e.abConflict.textContent="";
 }
+async function runUpdater(item,control){
+  const label=UPDATE_ITEMS[item]||item;
+  if(control){control.disabled=true;control.dataset.busy="1"}
+  popup(`Updating ${label.toLowerCase()}...`,"info");
+  try{
+    await runShell(`sh ${shellQuote(UPDATER_SCRIPT)} ${item} 2>&1`,660000);
+    popup(`${label} updated`,"success");
+  }catch(error){
+    popup(`Could not update ${label.toLowerCase()}: ${error&&error.message||error}`,"error");
+  }finally{
+    if(control){delete control.dataset.busy;control.disabled=false}
+    await syncSystemSettings();
+  }
+}
 async function runAdblock(command,label){
   let out="",timer=null;
+  const bank=command.includes("bank");
+  const feature=bank?"Banking Box":"Ad blocking";
   const progressFile=shellQuote(`${BOXBRAIN}/.adblock_progress`);
   if(["enable","update","refresh","regenerate"].includes(command)){
     showAdblockProgress(label||(command==="regenerate"?"Building hosts file...":"Starting..."));
@@ -1907,10 +2018,10 @@ async function runAdblock(command,label){
   finally{if(timer)clearInterval(timer)}
   const line=out.split("\n").reverse().find(l=>l.startsWith("RESULT|"))||"";
   const [,state,arg]=line.split("|");
-  if(state==="active")return {message:"Ad blocking is active"};
-  if(state==="reboot")return {message:"Hosts file generated. Reboot to activate ad blocking"};
-  if(state==="disabled")return {message:arg==="reboot"?"Ad blocking disabled. Reboot to stop blocking":"Ad blocking disabled"};
-  const error=new Error(ADBLOCK_ERRORS[state]||"Could not update ad blocking");
+  if(state==="active")return {message:`${feature} is active`};
+  if(state==="reboot")return {message:`Hosts file generated. Reboot to activate ${feature.toLowerCase()}`};
+  if(state==="disabled")return {message:arg==="reboot"?`${feature} disabled. Reboot to stop blocking`:`${feature} disabled`};
+  const error=new Error(ADBLOCK_ERRORS[state]||`Could not update ${feature.toLowerCase()}`);
   error.adblock=true;
   throw error;
 }
@@ -1941,9 +2052,32 @@ function initSystemSettings(){
   const e=systemSettingsEls();
   const B=shellQuote(BOXBRAIN);
   const listFlags=Object.keys(ADBLOCK_LISTS).map(id=>shellQuote(`${BOXBRAIN}/adblock_${id}`)).join(" ");
+  const applyRkp=on=>systemSettingsAction(e.rkp,()=>runShell(on?`mkdir -p ${B} && touch ${shellQuote(BOXBRAIN+"/rkp")}`:`rm -f ${shellQuote(BOXBRAIN+"/rkp")}`),on?"Tricky Store RKP mode enabled":"Tricky Store RKP mode disabled","Could not update Tricky Store RKP mode");
+  const rkpModal=document.getElementById("overview-rkp-confirm");
+  const closeRkpModal=()=>{rkpModal?.classList.remove("open");rkpModal?.setAttribute("aria-hidden","true")};
   e.rkp?.addEventListener("change",()=>{
     const on=e.rkp.checked;
-    systemSettingsAction(e.rkp,()=>runShell(on?`mkdir -p ${B} && touch ${shellQuote(BOXBRAIN+"/rkp")}`:`rm -f ${shellQuote(BOXBRAIN+"/rkp")}`),on?"Tricky Store RKP mode enabled":"Tricky Store RKP mode disabled","Could not update Tricky Store RKP mode");
+    // Turning RKP on can break Play Integrity, so confirm first.
+    if(on){rkpModal?.classList.add("open");rkpModal?.setAttribute("aria-hidden","false");return}
+    applyRkp(false);
+  });
+  document.getElementById("overview-rkp-confirm-cancel")?.addEventListener("click",()=>{closeRkpModal();if(e.rkp)e.rkp.checked=false});
+  rkpModal?.addEventListener("click",event=>{if(event.target===rkpModal){closeRkpModal();if(e.rkp)e.rkp.checked=false}});
+  document.getElementById("overview-rkp-confirm-action")?.addEventListener("click",()=>{closeRkpModal();if(e.rkp)e.rkp.checked=true;applyRkp(true)});
+  e.bankingbox?.addEventListener("change",()=>{
+    const on=e.bankingbox.checked;
+    systemSettingsAction(e.bankingbox,()=>runAdblock(on?"enable-bank":"disable-bank",on?"Enabling Banking Box...":""),null,"Could not update Banking Box");
+  });
+  document.querySelectorAll("[data-update-toggle]").forEach(cb=>{
+    cb.addEventListener("change",()=>{
+      const item=cb.dataset.updateToggle,on=cb.checked,label=UPDATE_ITEMS[item]||item;
+      const flag=shellQuote(`${BOXBRAIN}/skip_${item}`);
+      // Toggle on = update with the Action button; off = skip it.
+      systemSettingsAction(cb,()=>runShell(on?`rm -f ${flag}`:`mkdir -p ${B} && touch ${flag}`),on?`${label} will update with the Action button`:`${label} will be skipped by the Action button`,"Could not change update setting");
+    });
+  });
+  document.querySelectorAll("[data-update]").forEach(btn=>{
+    btn.addEventListener("click",()=>runUpdater(btn.dataset.update,btn));
   });
   e.autopilot?.addEventListener("change",()=>{
     const on=e.autopilot.checked,flag=shellQuote(BOXBRAIN+"/autopilot"),scripts=`${MODDIR}`;
@@ -2177,6 +2311,14 @@ function initExtractPage(){
       lines.push("No installed modules detected");
     }
     try{await navigator.clipboard.writeText(lines.join("\n\n"));popup("System report copied","success")}catch{popup("Unable to copy report","error")}
+  });
+  document.getElementById("overview-selftest-copy")?.addEventListener("click",async()=>{
+    if(!selfTestText){popup("Nothing to copy yet","info");return}
+    try{
+      if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(selfTestText)}
+      else{const ta=document.createElement("textarea");ta.value=selfTestText;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}
+      popup("Self-test results copied","success");
+    }catch{popup("Unable to copy results","error")}
   });
   const clearModal=document.getElementById("overview-clear-confirm");
   const closeClearModal=()=>{
@@ -2558,6 +2700,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   try{initExtractPage()}catch(e){console.error("initExtractPage",e)}
   try{initInterfaceSettings()}catch(e){console.error("initInterfaceSettings",e)}
   try{initLanguageSelector()}catch(e){console.error("initLanguageSelector",e)}
+  try{initActionLanguageSelector()}catch(e){console.error("initActionLanguageSelector",e)}
   try{initScale()}catch(e){console.error("initScale",e)}
   try{initUIStyle()}catch(e){console.error("initUIStyle",e)}
   try{initCustomFont()}catch(e){console.error("initCustomFont",e)}

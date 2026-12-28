@@ -40,13 +40,31 @@ cleanup_ota
 cleanup_lsposed
 cleanup_gapps_logs
 
-download_keybox
+# A skip flag only applies to a manual Action run. AutoPilot sets
+# IB_AUTOPILOT=1 before running this script, so it always updates everything.
+skipped() {
+    [ "${IB_AUTOPILOT:-0}" != 1 ] && [ -f "$BOX/$1" ]
+}
+
+if skipped skip_keybox; then
+    echo " ✦ $(t "Keybox update skipped (disabled in settings)")"
+else
+    download_keybox
+fi
 reset_tricky_store
 verify_trickybox
-update_targets
+if skipped skip_target; then
+    echo " ✦ $(t "Target list update skipped (disabled in settings)")"
+else
+    update_targets
+fi
 
 sh "$SCRIPT_DIR/status.sh" || true
-sh "$MODPATH/pixelprop.sh" || true
+if skipped skip_prop; then
+    echo " ✦ $(t "Build properties update skipped (disabled in settings)")"
+else
+    sh "$MODPATH/pixelprop.sh" || true
+fi
 sh "$SCRIPT_DIR/cleanup.sh" >/dev/null 2>&1
 
 handle_security_patch
@@ -71,8 +89,7 @@ fi
 
 echo " "
 echo " "
-echo "    -- ACTION COMPLETED SUCCESSFULLY --"
+echo "    -- $(t "ACTION COMPLETED SUCCESSFULLY") --"
 check_integrity >/dev/null 2>&1
 handle_delay
 exit 0
-

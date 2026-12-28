@@ -2702,6 +2702,11 @@ html.ui-studio.minimal-all-actions #tab-tools .list-section .list:not(.settings-
 .overview-scope-name small{font-size:.62rem;color:var(--fg-faint)}
 .overview-text-button.overview-scope-reset{color:var(--accent);flex-shrink:0}
 .overview-scope-reset:disabled{opacity:.5;cursor:wait}
+.overview-update-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 16px}
+.overview-update-row+.overview-update-row{border-top:1px dashed var(--border)}
+.overview-update-name{display:flex;flex-direction:column;gap:2px;font-size:.78rem;font-weight:700;color:var(--fg)}
+.overview-update-name small{font-size:.66rem;font-weight:500;color:var(--fg-dim)}
+.overview-update-controls{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .overview-scope-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:.76rem;font-weight:650;color:var(--fg-dim)}
 .overview-scope-row+.overview-scope-row{border-top:1px dashed var(--border)}
 .overview-scope-group.is-missing .overview-scope-rows{display:none}
@@ -2720,7 +2725,26 @@ html.ui-studio.minimal-all-actions #tab-tools .list-section .list:not(.settings-
 .overview-adblock-status[data-state="busy"] .overview-adblock-dot{background:#4da3ff;animation:ab-pulse 1s ease-in-out infinite}
 @keyframes ab-pulse{0%,100%{opacity:1}50%{opacity:.25}}
 .overview-adblock-status[data-state="reboot"] .overview-adblock-dot{background:#4da3ff}
+.overview-adblock-status[data-state="warn"] .overview-adblock-dot{background:#f5a623}
 .overview-adblock-status[data-state="error"] .overview-adblock-dot{background:#ff5c5c}
+.selftest-panel .overview-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.selftest-copy{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--fg-dim);border-radius:999px;padding:4px 10px;font-size:.68rem;font-weight:600;cursor:pointer}
+.selftest-copy svg{width:13px;height:13px}
+.selftest-copy:active{opacity:.6}
+.selftest-caption{margin:2px 16px 10px;font-size:.72rem;font-weight:600;color:var(--fg-dim)}
+.selftest-caption[data-verdict="ok"]{color:#2ecc71}
+.selftest-caption[data-verdict="warn"]{color:#f5a623}
+.selftest-caption[data-verdict="bad"]{color:#ff5c5c}
+.selftest-list{display:flex;flex-direction:column;gap:8px;padding:0 16px 14px}
+.selftest-item{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:14px;background:var(--m3-surface-high,var(--surface-2,rgba(255,255,255,.04)))}
+.selftest-dot{flex:0 0 auto;width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--fg-dim)}
+.selftest-item[data-verdict="ok"] .selftest-dot{background:#2ecc71}
+.selftest-item[data-verdict="warn"] .selftest-dot{background:#f5a623}
+.selftest-item[data-verdict="bad"] .selftest-dot{background:#ff5c5c}
+.selftest-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.selftest-body strong{font-size:.8rem;font-weight:600;color:var(--fg)}
+.selftest-detail{font-size:.72rem;line-height:1.45;color:var(--fg-dim)}
+.selftest-empty{font-size:.72rem;color:var(--fg-dim);padding:4px 0}
 .overview-adblock-count::before{content:"·";margin-right:6px}
 .overview-adblock-exclusions p{margin:0 0 10px;font-size:.68rem;line-height:1.45;color:var(--fg-dim)}
 .overview-exclusions-input{display:block;width:100%;min-height:110px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:11px;background:var(--surface-2);color:var(--fg);font:600 .74rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;outline:none}
@@ -2935,3 +2959,7 @@ html.no-animations :is(*,#ib-na#ib-na#ib-na),html.no-animations :is(*,#ib-na#ib-
 #tab-home .m3-view .announcements-header>button,#tab-home .m3-view .logs-toolbar>button{position:static!important;inset:auto!important;transform:none!important;flex-shrink:0;margin:0!important}
 #tab-home .m3-view .overview-history{font-size:.78rem!important;font-weight:550!important;line-height:1.45!important;color:var(--m3-on-surface-variant)!important}
 #tab-home .m3-view .announcements-header,#tab-home .m3-view .logs-toolbar{width:auto!important;max-width:none!important}
+/* The native select is unreliable in the WebUI; the row opens the shared
+   language-picker overlay instead, so the control itself stays hidden. */
+.action-lang-setting-row .action-lang-dropdown-inline{display:none!important;visibility:hidden!important;pointer-events:none!important;position:absolute!important;width:1px!important;height:1px!important;opacity:0!important}
+.action-lang-setting-row{cursor:pointer!important}

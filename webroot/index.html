@@ -312,17 +312,20 @@
 <div class="extract-heading"><h1>Settings</h1><span class="overview-kicker">Module features and configuration</span></div>
 </header>
 <div class="overview-v2">
-<section class="overview-panel overview-rkp-panel" aria-labelledby="overview-rkp-title">
-  <div class="overview-rkp-content">
-    <div class="overview-rkp-copy">
-      <strong id="overview-rkp-title">Tricky Store RKP mode</strong>
-      <small>Enable me if your device supports RKP then click action button</small>
-    </div>
-    <label class="switch overview-rkp-switch">
-      <input id="overview-rkp-toggle" type="checkbox" aria-label="Enable Tricky Store RKP mode" />
-      <span></span>
-    </label>
-  </div>
+<section class="overview-panel">
+<div class="overview-panel-head"><span class="overview-kicker">Google services</span></div>
+<div class="overview-status-list">
+<button type="button" class="overview-action-button overview-action-danger" id="overview-clear-gms">
+<span class="overview-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1ZM18 7H6v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7ZM10 10h1.5v7H10v-7Zm2.5 0H14v7h-1.5v-7Z"/></svg></span>
+<span class="overview-action-copy"><strong>Clear GMS data</strong><small>Reset Play Store and Play Services data</small></span>
+<span class="overview-action-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+</button>
+<button type="button" class="overview-action-button" id="overview-stop-droidguard">
+<span class="overview-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm-3 5h6v6H9V9Z"/></svg></span>
+<span class="overview-action-copy"><strong>Kill DroidGuard</strong><small>Stop Google services processes</small></span>
+<span class="overview-action-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+</button>
+</div>
 </section>
 <section class="overview-panel overview-rkp-panel" aria-labelledby="overview-autopilot-title">
   <div class="overview-rkp-content">
@@ -403,6 +406,18 @@
     <input type="file" id="overview-adblock-exclusions-file" accept=".json,.txt,application/json,text/plain" hidden>
   </div>
 </section>
+<section class="overview-panel overview-rkp-panel" aria-labelledby="overview-bankingbox-title">
+  <div class="overview-rkp-content">
+    <div class="overview-rkp-copy">
+      <strong id="overview-bankingbox-title">Banking Box</strong>
+      <small>Blocks known anti-root detection hosts to help bypass some AI powered checks on rooted devices</small>
+    </div>
+    <label class="switch overview-rkp-switch">
+      <input id="overview-bankingbox-toggle" type="checkbox" aria-label="Enable Banking Box" />
+      <span></span>
+    </label>
+  </div>
+</section>
 <section class="overview-panel overview-rkp-panel" aria-labelledby="overview-photos-title">
   <div class="overview-rkp-content">
     <div class="overview-rkp-copy">
@@ -447,6 +462,33 @@
     <div class="overview-scope-confirm-actions">
       <button type="button" class="overview-patch-save" id="overview-scope-keep">Keep enabled</button>
       <button type="button" class="overview-patch-save overview-scope-danger" id="overview-scope-disable">Disable anyway</button>
+    </div>
+  </div>
+</section>
+<section class="overview-panel" aria-labelledby="overview-update-title">
+  <div class="overview-panel-head">
+    <span class="overview-kicker" id="overview-update-title">Update control</span>
+  </div>
+  <p class="overview-scope-note">Pick what the Action button updates, and update each piece on its own. AutoPilot always updates everything, whatever you set here.</p>
+  <div class="overview-update-row">
+    <span class="overview-update-name"><strong>Keybox</strong><small>keybox.xml</small></span>
+    <div class="overview-update-controls">
+      <button type="button" class="overview-text-button" data-update="keybox">Update now</button>
+      <label class="switch"><input type="checkbox" data-update-toggle="keybox" aria-label="Update keybox with the Action button" /><span></span></label>
+    </div>
+  </div>
+  <div class="overview-update-row">
+    <span class="overview-update-name"><strong>Target list</strong><small>target.txt</small></span>
+    <div class="overview-update-controls">
+      <button type="button" class="overview-text-button" data-update="target">Update now</button>
+      <label class="switch"><input type="checkbox" data-update-toggle="target" aria-label="Update target list with the Action button" /><span></span></label>
+    </div>
+  </div>
+  <div class="overview-update-row">
+    <span class="overview-update-name"><strong>Build properties</strong><small>integrity.box.prop</small></span>
+    <div class="overview-update-controls">
+      <button type="button" class="overview-text-button" data-update="prop">Update now</button>
+      <label class="switch"><input type="checkbox" data-update-toggle="prop" aria-label="Update build properties with the Action button" /><span></span></label>
     </div>
   </div>
 </section>
@@ -522,20 +564,17 @@
     <small class="overview-patch-hint" id="overview-patch-hint">This can break play integrity. Don't modify it if you don't know what you're doing.</small>
   </div>
 </section>
-<section class="overview-panel">
-<div class="overview-panel-head"><span class="overview-kicker">Google services</span></div>
-<div class="overview-status-list">
-<button type="button" class="overview-action-button overview-action-danger" id="overview-clear-gms">
-<span class="overview-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1ZM18 7H6v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7ZM10 10h1.5v7H10v-7Zm2.5 0H14v7h-1.5v-7Z"/></svg></span>
-<span class="overview-action-copy"><strong>Clear GMS data</strong><small>Reset Play Store and Play Services data</small></span>
-<span class="overview-action-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
-</button>
-<button type="button" class="overview-action-button" id="overview-stop-droidguard">
-<span class="overview-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm-3 5h6v6H9V9Z"/></svg></span>
-<span class="overview-action-copy"><strong>Kill DroidGuard</strong><small>Stop Google services processes</small></span>
-<span class="overview-action-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
-</button>
-</div>
+<section class="overview-panel overview-rkp-panel" aria-labelledby="overview-rkp-title">
+  <div class="overview-rkp-content">
+    <div class="overview-rkp-copy">
+      <strong id="overview-rkp-title">Tricky Store RKP mode</strong>
+      <small>Enable me if your device supports RKP then click action button</small>
+    </div>
+    <label class="switch overview-rkp-switch">
+      <input id="overview-rkp-toggle" type="checkbox" aria-label="Enable Tricky Store RKP mode" />
+      <span></span>
+    </label>
+  </div>
 </section>
 </div>
 </section>
@@ -604,6 +643,11 @@
 <div class="overview-status-row"><span>Keybox status</span><strong id="status-keybox">...</strong></div>
 </div>
 </section>
+<section class="overview-panel selftest-panel">
+<div class="overview-panel-head"><span class="overview-kicker">Detection self-test</span><button type="button" class="selftest-copy" id="overview-selftest-copy" title="Copy results"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div>
+<p class="selftest-caption i18n-skip" id="overview-selftest-summary">Checking your phone…</p>
+<div class="selftest-list" id="overview-selftest"><div class="selftest-empty i18n-skip">Running checks…</div></div>
+</section>
 <section class="overview-panel">
 <div class="overview-panel-head"><span class="overview-kicker">Installed modules</span><strong id="overview-module-count">Reading…</strong></div>
 <div class="overview-status-list" id="overview-modules"><div class="overview-status-row"><span>Reading module.prop files…</span><strong>—</strong></div></div>
@@ -661,8 +705,8 @@
 <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
 </div>
 <div class="row-text">
-<span class="row-title">Per App Spoofing</span>
-<span class="row-sub">App-specific property injection</span>
+<span class="row-title">Game FPS Spoofing</span>
+<span class="row-sub">Spoof a flagship device to unlock high FPS</span>
 </div>
 <svg class="row-chevron" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
 </button>
@@ -696,6 +740,32 @@
 <option value="it">Italiano</option>
 <option value="nl">Nederlands</option>
 <option value="pt_BR">Português (Brasil)</option>
+<option value="pl">Polski</option>
+</select>
+</div>
+<div class="list-row static setting-row action-lang-setting-row">
+<div class="row-icon">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" x2="20" y1="19" y2="19"></line></svg>
+</div>
+<div class="row-text">
+<span class="row-title">Action Language</span>
+<span class="row-sub">Language for the Action console</span>
+</div>
+<select class="action-lang-dropdown-inline" id="action-lang-dropdown">
+<option value="en">English</option>
+<option value="zh_CN">简体中文</option>
+<option value="ar">العربية</option>
+<option value="es">Spanish</option>
+<option value="id">Bahasa Indonesia</option>
+<option value="ru">Русский</option>
+<option value="de">Deutsch</option>
+<option value="ro">Română</option>
+<option value="tr">Turkish</option>
+<option value="hu">Magyar</option>
+<option value="it">Italiano</option>
+<option value="nl">Nederlands</option>
+<option value="pt_BR">Português (Brasil)</option>
+<option value="pl">Polski</option>
 </select>
 </div>
 </div>
@@ -779,6 +849,18 @@
 <div class="overview-confirm-actions">
 <button type="button" id="overview-aid-confirm-cancel">Cancel</button>
 <button type="button" id="overview-aid-confirm-action">Restart now</button>
+</div>
+</div>
+</div>
+<div class="overview-confirm-backdrop" id="overview-rkp-confirm" aria-hidden="true">
+<div class="overview-confirm-card" role="dialog" aria-modal="true" aria-labelledby="overview-rkp-confirm-title">
+<div class="overview-confirm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/></svg></div>
+<strong id="overview-rkp-confirm-title">Enable Tricky Store RKP mode?</strong>
+<p>Not everyone needs this.</p>
+<div class="overview-confirm-warning">It can make your Play Integrity checks fail, so keep it disabled if you don't know what you are doing.</div>
+<div class="overview-confirm-actions">
+<button type="button" id="overview-rkp-confirm-cancel">Cancel</button>
+<button type="button" id="overview-rkp-confirm-action">Enable anyway</button>
 </div>
 </div>
 </div>
