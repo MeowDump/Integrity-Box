@@ -144,6 +144,7 @@ h1 .material-icons{
   border-color:rgba(77,163,255,0.2);
 }
 .row:active{transform:scale(0.98)}
+.row.disabled{opacity:0.45;pointer-events:none;filter:grayscale(0.6);cursor:default}
 .row.on{
   background:rgba(77,163,255,0.1);
   border-color:rgba(77,163,255,0.4);
@@ -494,6 +495,16 @@ h1 .material-icons{
       <span class="slider"><span class="knob"></span></span>
     </label>
   </div>
+  <div class="row disabled" id="disableTs" onclick="toggleDisableTs()">
+    <div class="icon-wrap"><span class="material-icons">gpp_bad</span></div>
+    <div class="content">
+      <div class="title">Disable Built-in Tricky Store</div>
+    </div>
+    <label class="switch" onclick="event.stopPropagation()">
+      <input id="disableTsInput" type="checkbox">
+      <span class="slider"><span class="knob"></span></span>
+    </label>
+  </div>
   <div class="row" id="verbose" onclick="toggleProp('verboseLogs')">
     <div class="icon-wrap"><span class="material-icons">developer_mode</span></div>
     <div class="content">
@@ -616,6 +627,13 @@ h1 .material-icons{
           </div>
         </div>
         <div class="help-item">
+          <div class="icon-wrap"><span class="material-icons">gpp_bad</span></div>
+          <div class="help-content">
+            <div class="help-title">Disable Built-in Tricky Store</div>
+            <div class="help-desc">For zygiskless-mode users whose custom ROM already provides TrickyStore. It stops the module's bundled TrickyStore from starting so the two don't clash. Only available when the Zygisk code isn't present; reboot after changing it.</div>
+          </div>
+        </div>
+        <div class="help-item">
           <div class="icon-wrap"><span class="material-icons">developer_board</span></div>
           <div class="help-content">
             <div class="help-title">Extract Boot.img</div>
@@ -635,6 +653,10 @@ const ZYGISK_DIR="/data/adb/zygisksu";
 const EXTRACT_BOOT_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/extract_boot.sh";
 const UPDATE_TRANS_SCRIPT="/data/adb/modules/integrity-box/webroot/Canary.sh";
 const HMA_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/hma.sh";
+const DISABLE_TS=DIR+"/disable-builtin-trickystore";
+const ZYGISK_MOD_DIR="/data/adb/modules/integrity-box/zygisk";
+const KILLER_SCRIPT="/data/adb/modules/integrity-box/webroot/common_scripts/killer.sh";
+let tsLocked=true;
 
 function popup(msg, type) {
   if(!type) type="info";
@@ -779,6 +801,22 @@ function toggleZygiskNext(){
   }
 }
 
+function toggleDisableTs(){
+  if(tsLocked)return;
+  var el=document.getElementById("disableTs");
+  var on=!el.classList.contains("on");
+  if(on){
+    run("mkdir -p "+DIR+" && touch "+DISABLE_TS+" && sh "+KILLER_SCRIPT+" >/dev/null 2>&1 || true",function(){
+      setOn("disableTs",true);
+      popup("Built-in Tricky Store disabled, reboot to apply","success");
+    });
+  }else{
+    touch(DISABLE_TS,false);
+    setOn("disableTs",false);
+    popup("Built-in Tricky Store enabled, reboot to apply","success");
+  }
+}
+
 function runScriptChecked(path, successMsg, failMsg, timeoutMs){
   var command =
     "if [ -f '" + path + "' ]; then " +
@@ -838,7 +876,8 @@ function init(){
     "PROP='"+PROP+"'; " +
     "ZYGISK_DIR='"+ZYGISK_DIR+"'; " +
     "check(){ [ -f \"$1\" ] && echo 1 || echo 0; }; " +
-    "printf '{\"zygisk\":\"%s\",\"verbose\":\"%s\",\"safemode\":\"%s\",\"aggressive\":\"%s\",\"zn_mem\":\"%s\",\"zn_link\":\"%s\",\"zn_klog\":\"%s\",\"zn_deny\":\"%s\"}\\n' " +
+    "checkd(){ [ -d \"$1\" ] && echo 1 || echo 0; }; " +
+    "printf '{\"zygisk\":\"%s\",\"verbose\":\"%s\",\"safemode\":\"%s\",\"aggressive\":\"%s\",\"zn_mem\":\"%s\",\"zn_link\":\"%s\",\"zn_klog\":\"%s\",\"zn_deny\":\"%s\",\"zygdir\":\"%s\",\"ts_disabled\":\"%s\"}\\n' " +
     "\"$(check $DIR/zygisk)\" " +
     "\"$(grep -m1 '^verboseLogs=' $PROP | cut -d= -f2- | tr -d '\\n' || echo '')\" " +
     "\"$(check $DIR/safemode)\" " +
@@ -846,7 +885,9 @@ function init(){
     "\"$(cat $ZYGISK_DIR/memory_type 2>/dev/null | tr -d '\\n' || echo '')\" " +
     "\"$(cat $ZYGISK_DIR/linker 2>/dev/null | tr -d '\\n' || echo '')\" " +
     "\"$(cat $ZYGISK_DIR/klog 2>/dev/null | tr -d '\\n' || echo '')\" " +
-    "\"$(cat $ZYGISK_DIR/denylist_enforce 2>/dev/null | tr -d '\\n' || echo '')\"";
+    "\"$(cat $ZYGISK_DIR/denylist_enforce 2>/dev/null | tr -d '\\n' || echo '')\" " +
+    "\"$(checkd "+ZYGISK_MOD_DIR+")\" " +
+    "\"$(check $DIR/disable-builtin-trickystore)\"";
 
   run(cmd, function(r){
     var d;
@@ -856,6 +897,15 @@ function init(){
     setOn("verbose", d.verbose === "1");
     setOn("safemode", d.safemode === "1");
     setOn("aggressive", d.aggressive === "1");
+
+    tsLocked = d.zygdir === "1";
+    document.getElementById("disableTs").classList.toggle("disabled", tsLocked);
+    if(tsLocked){
+      if(d.ts_disabled === "1") run("rm -f "+DISABLE_TS,function(){});
+      setOn("disableTs", false);
+    }else{
+      setOn("disableTs", d.ts_disabled === "1");
+    }
 
     var znOn = d.zn_mem === "1" && d.zn_link === "1" && d.zn_klog === "0" && d.zn_deny === "2";
     setOn("zygisknext", znOn);
