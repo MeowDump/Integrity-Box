@@ -33,6 +33,7 @@ MARK="# Integrity Box ad block"
 TMPD="$FLAG/.adblock_tmp"
 BASE="$FLAG/adblock_base"
 CONTENT="/data/adb/metamodule/mnt/integrity-box"
+DETECT="protectt.ai t7.protectt.ai mobile.protectt.ai t3.protectt.ai t4.protectt.ai vpbank.zimperium.com zapac-rfd.zimperium.com cdn.zimperium.com edge.zimperium.com stest.zimperium.com zapac.zimperium.com s3.brimo.nsgt.bri.co.id"
 LOGF="$FLAG/Integrity-Box-Logs/adblock.log"
 UMOUNT_MARK="$FLAG/.adblock_umount"
 
@@ -257,10 +258,12 @@ fetch() {
     fi
     say "Processing list..."
 
-    tr -d '\r' < "$TMPD/list" | awk -v safe="$SAFE" '
+    tr -d '\r' < "$TMPD/list" | awk -v safe="$SAFE" -v detect="$DETECT" '
+    BEGIN { n = split(detect, b, " "); for (i = 1; i <= n; i++) deny[b[i]] = 1 }
     $1 == "0.0.0.0" || $1 == "127.0.0.1" {
         d = tolower($2)
-        if (d ~ /^(localhost|localhost\.localdomain|local|broadcasthost|ip6-.*|0\.0\.0\.0|protectt\.ai|t7\.protectt\.ai)$/) next
+        if (d ~ /^(localhost|localhost\.localdomain|local|broadcasthost|ip6-.*|0\.0\.0\.0)$/) next
+        if (d in deny) next
         if (d ~ safe) next
         if (d !~ /^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/ || d !~ /\./) next
         if (!(d in seen)) { seen[d] = 1; print "0.0.0.0 " d }
@@ -304,14 +307,16 @@ live_hosts() {
 
 base_hosts() {
     if [ -f /system/etc/hosts ] && ! ours /system/etc/hosts && [ "$(blocked_count /system/etc/hosts)" -lt 100 ]; then
-        awk '{ for (i = 2; i <= NF; i++) if ($i == "protectt.ai" || $i == "t7.protectt.ai") next; print }' /system/etc/hosts > "$BASE.tmp" && mv -f "$BASE.tmp" "$BASE"
+        awk -v block="$DETECT" 'BEGIN { n = split(block, b, " "); for (i = 1; i <= n; i++) deny[b[i]] = 1 }
+        { for (i = 2; i <= NF; i++) if (tolower($i) in deny) next; print }' /system/etc/hosts > "$BASE.tmp" && mv -f "$BASE.tmp" "$BASE"
     fi
     if [ -s "$BASE" ]; then
         cat "$BASE"
     else
         printf "127.0.0.1 localhost\n::1 ip6-localhost\n"
     fi
-    printf "\n0.0.0.0 protectt.ai\n0.0.0.0 t7.protectt.ai\n"
+    printf "\n"
+    for d in $DETECT; do printf "0.0.0.0 %s\n" "$d"; done
 }
 
 set_system_ctx() {
