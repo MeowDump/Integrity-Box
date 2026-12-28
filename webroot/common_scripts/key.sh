@@ -1,4 +1,27 @@
 #!/system/bin/sh
+# ======================================================================
+#
+#  Integrity Box
+#  Repository: https://github.com/MeowDump/Integrity-Box
+#
+#  Copyright (C) MeowDump
+#  SPDX-License-Identifier: GPL-3.0-or-later
+#
+#  This file is part of Integrity Box and is licensed under the
+#  GNU General Public License v3 or later.
+#
+#  You are free to use, modify and redistribute this code under the
+#  terms of the license.
+#
+#  When redistributing this code or modified versions, you must
+#  preserve applicable copyright and license notices and comply
+#  with all GPL requirements.
+#
+#  This software comes with no warranty. See the license for details.
+#
+#  Full license: https://www.gnu.org/licenses/gpl-3.0.html
+#
+# ======================================================================
 
 MODPATH="/data/adb/modules/integrity-box"
 UPDATEPATH="/data/adb/modules_update/integrity-box"
@@ -31,6 +54,24 @@ log() {
     echo "$*" | tee -a "$LOG_FILE"
 }
 
+# Localized console logging
+lg() {
+    printf ' ✦ %s\n' "$1" >> "$LOG_FILE"
+    printf ' ✦ %s\n' "$(t "$1")"
+}
+lgi() {
+    printf '     %s\n' "$1" >> "$LOG_FILE"
+    printf '     %s\n' "$(t "$1")"
+}
+lgf() {
+    _lgfmt="$1"; shift
+    # shellcheck disable=SC2059
+    printf " ✦ $_lgfmt\n" "$@" >> "$LOG_FILE"
+    _lgtr="$(t "$_lgfmt")"
+    # shellcheck disable=SC2059
+    printf " ✦ $_lgtr\n" "$@"
+}
+
 # Cleanup temp files on exit
 trap 'rm -f "$TEMP_FILE"' EXIT
 
@@ -44,7 +85,7 @@ BB=$(P)
 # Backup existing keybox with timestamp
 if [ -s "$KEYBOX" ]; then
     cp -f "$KEYBOX" "$KEYBOX_BACKUP"
-    log " ✦ Backed up default keybox"
+    lg "Backed up default keybox"
 fi
 
 # Keybox download URL
@@ -92,7 +133,7 @@ _phase1_normal() {
 
     while [ "$attempt" -lt 3 ]; do
         attempt=$((attempt + 1))
-        log " ✦ Fetching upstream ($attempt/3)..."
+        lgf "Fetching upstream (%s/3)..." "$attempt"
 
         if [ -n "$BB" ] && _try_download "$url" "$out" "bb_wget"; then return 0; fi
         if _try_download "$url" "$out" "wget"; then return 0; fi
@@ -109,7 +150,7 @@ _phase2_dns_override() {
     local out="$2"
     local attempt=0
 
-    log " ✦ Trying with public DNS..."
+    lg "Trying with public DNS..."
 
     # Save current DNS (best effort)
     local old_dns1 old_dns2
@@ -124,7 +165,7 @@ _phase2_dns_override() {
 
     while [ "$attempt" -lt 2 ]; do
         attempt=$((attempt + 1))
-        log " ✦ DNS override attempt $attempt/2..."
+        lgf "DNS override attempt %s/2..." "$attempt"
 
         if [ -n "$BB" ] && _try_download "$url" "$out" "bb_wget"; then
             _restore_dns "$old_dns1" "$old_dns2"
@@ -156,11 +197,11 @@ _phase3_direct_ip() {
     local out="$1"
     local attempt=0
 
-    log " ✦ Trying direct GitHub IPs..."
+    lg "Trying direct GitHub IPs..."
 
     for ip in $GITHUB_IPS; do
         attempt=$((attempt + 1))
-        log " ✦ Trying IP $ip ($attempt/4)..."
+        lgf "Trying IP %s (%s/4)..." "$ip" "$attempt"
 
         if _try_download "" "$out" "curl_resolve" "$ip"; then return 0; fi
         sleep 1
@@ -175,36 +216,36 @@ fail_safe_download() {
 
     # Normal retries
     if _phase1_normal "$url" "$out"; then
-        log " ✦ Source acquired"
+        lg "Source acquired"
         return 0
     fi
 
     # DNS override
     if _phase2_dns_override "$url" "$out"; then
-        log " ✦ Source acquired (DNS override)"
+        lg "Source acquired (DNS override)"
         return 0
     fi
 
     # Direct IP
     if _phase3_direct_ip "$out"; then
-        log " ✦ Source acquired (Direct IP)"
+        lg "Source acquired (Direct IP)"
         return 0
     fi
 
-    log " ✦ ERROR: All download phases exhausted"
+    lg "ERROR: All download phases exhausted"
     return 1
 }
 
 # Flag-based download switch
 if [ -f "$RECORD/keyswitch" ]; then
     if ! fail_safe_download "$KEYBOX_URL" "$TEMP_FILE"; then
-        log " ✦ ERROR: Download failed - check internet/DNS"
+        lg "ERROR: Download failed - check internet/DNS"
         rm -f "$TEMP_FILE"
         exit 3
     fi
 else
     # download
-    log " ✦ Fetching keybox from GitHub..."
+    lg "Fetching keybox from GitHub..."
     if [ -n "$BB" ] && "$BB" wget --help >/dev/null 2>&1; then
         "$BB" wget -q --no-check-certificate -O "$TEMP_FILE" "$KEYBOX_URL"
     elif command -v wget >/dev/null 2>&1; then
@@ -212,24 +253,24 @@ else
     elif command -v curl >/dev/null 2>&1; then
         curl -fsSL --insecure "$KEYBOX_URL" -o "$TEMP_FILE"
     else
-        log " ✦ ERROR: No downloader available (wget or curl)"
+        lg "ERROR: No downloader available (wget or curl)"
         exit 2
     fi
 fi
 
 # Check Source acquired
 if [ ! -s "$TEMP_FILE" ]; then
-    log " ✦ ERROR: Keybox update failed"
-    log "     Try changing your network DNS"
+    lg "ERROR: Keybox update failed"
+    lgi "Try changing your network DNS"
     log " "
-    log "     [ BAD INTERNET CONNECTION ]"
+    lgi "[ BAD INTERNET CONNECTION ]"
     rm -f "$TEMP_FILE"
     exit 3
 fi
 
 # Decode the downloaded file
 # The file is encoded as: base64 > hex > ROT13
-log " ✦ Decoding keybox file..."
+lg "Decoding keybox file..."
 
 TMP_HEX="$(mktemp -p /data/local/tmp)"
 
@@ -238,7 +279,7 @@ CURRENT="$TEMP_FILE"
 for i in $(seq 1 10); do
     NEXT="$(mktemp -p /data/local/tmp)"
     if ! base64 -d "$CURRENT" > "$NEXT" 2>/dev/null; then
-        log " ✦ ERROR: Base64 decode failed at iteration $i"
+        lgf "ERROR: Base64 decode failed at iteration %s" "$i"
         rm -f "$NEXT" "$TMP_HEX"
         exit 4
     fi
@@ -248,7 +289,7 @@ done
 
 # Hex decode
 if ! xxd -r -p "$CURRENT" > "$TMP_HEX" 2>/dev/null; then
-    log " ✦ ERROR: Hex decoding failed"
+    lg "ERROR: Hex decoding failed"
     rm -f "$CURRENT" "$TMP_HEX"
     exit 5
 fi
@@ -258,7 +299,7 @@ rm -f "$CURRENT"
 NEW_KEYBOX="$(mktemp -p /data/local/tmp)"
 
 if ! tr 'A-Za-z' 'N-ZA-Mn-za-m' < "$TMP_HEX" > "$NEW_KEYBOX"; then
-    log " ✦ ERROR: ROT13 decoding failed"
+    lg "ERROR: ROT13 decoding failed"
     rm -f "$TMP_HEX" "$NEW_KEYBOX"
     exit 6
 fi
@@ -266,11 +307,11 @@ rm -f "$TMP_HEX"
 
 # Validate the decoded payload before installing it
 if [ ! -s "$NEW_KEYBOX" ]; then
-    log " ✦ ERROR: Keybox is empty after decoding"
+    lg "ERROR: Keybox is empty after decoding"
     rm -f "$NEW_KEYBOX"
     if [ ! -s "$KEYBOX" ] && [ -s "$KEYBOX_BACKUP" ]; then
         cp -f "$KEYBOX_BACKUP" "$KEYBOX"
-        log " ✦ Restored backup keybox from $KEYBOX_BACKUP"
+        lgf "Restored backup keybox from %s" "$KEYBOX_BACKUP"
     fi
     exit 7
 fi
@@ -282,14 +323,14 @@ fi
 if ! grep -q "<Keybox" "$NEW_KEYBOX" 2>/dev/null ||
    ! grep -q "BEGIN EC PRIVATE KEY" "$NEW_KEYBOX" 2>/dev/null ||
    grep -q "BEGIN PRIVATE KEY" "$NEW_KEYBOX" 2>/dev/null; then
-    log " ✦ ERROR: Decoded payload is not a usable keybox, current keybox kept"
-    log " ✦ A keybox needs a SEC1 EC private key (BEGIN EC PRIVATE KEY);"
-    log "     a PKCS#8 key (BEGIN PRIVATE KEY) installs cleanly and only ever"
-    log "     reports BASIC_INTEGRITY, with no rollback available"
+    lg "ERROR: Decoded payload is not a usable keybox, current keybox kept"
+    lg "A keybox needs a SEC1 EC private key (BEGIN EC PRIVATE KEY);"
+    lgi "a PKCS#8 key (BEGIN PRIVATE KEY) installs cleanly and only ever"
+    lgi "reports BASIC_INTEGRITY, with no rollback available"
     rm -f "$NEW_KEYBOX"
     if [ ! -s "$KEYBOX" ] && [ -s "$KEYBOX_BACKUP" ]; then
         cp -f "$KEYBOX_BACKUP" "$KEYBOX"
-        log " ✦ Restored backup keybox from $KEYBOX_BACKUP"
+        lgf "Restored backup keybox from %s" "$KEYBOX_BACKUP"
     fi
     exit 8
 fi
@@ -299,7 +340,7 @@ fi
 # keybox" grep, installs, and still reports basic integrity only.
 CERT_COUNT="$(grep -o '<Certificate' "$NEW_KEYBOX" 2>/dev/null | grep -c .)"
 if [ "${CERT_COUNT:-0}" -lt 3 ]; then
-    log " ✦ ERROR: Keybox chain too short ($CERT_COUNT certificate entries), current keybox kept"
+    lgf "ERROR: Keybox chain too short (%s certificate entries), current keybox kept" "$CERT_COUNT"
     rm -f "$NEW_KEYBOX"
     exit 8
 fi
@@ -309,18 +350,18 @@ NEW_HASH="$(sha256sum "$NEW_KEYBOX" 2>/dev/null | awk '{print $1}')"
 OLD_HASH="$(sha256sum "$KEYBOX" 2>/dev/null | awk '{print $1}')"
 
 if [ -n "$NEW_HASH" ] && [ "$NEW_HASH" = "$OLD_HASH" ]; then
-    log " ✦ Keybox already up to date"
+    lg "Keybox already up to date"
     rm -f "$NEW_KEYBOX"
 elif ! mv -f "$NEW_KEYBOX" "$KEYBOX"; then
-    log " ✦ ERROR: Failed to install the decoded keybox"
+    lg "ERROR: Failed to install the decoded keybox"
     rm -f "$NEW_KEYBOX"
     if [ -s "$KEYBOX_BACKUP" ]; then
         cp -f "$KEYBOX_BACKUP" "$KEYBOX"
-        log " ✦ Restored backup keybox from $KEYBOX_BACKUP"
+        lgf "Restored backup keybox from %s" "$KEYBOX_BACKUP"
     fi
     exit 9
 else
-    log " ✦ Keybox upgrade complete"
+    lg "Keybox upgrade complete"
     log " "
 fi
 
@@ -346,16 +387,16 @@ if [ -d "$OMK_MODULE" ] && [ ! -f "$OMK_MODULE/disable" ]; then
         if [ -s "$KEYBOX" ] && [ -d "$OMK_DIR" ]; then
             if [ -s "$OMK_KEYBOX" ]; then
                 cp -f "$OMK_KEYBOX" "$OMK_KEYBOX_BAK"
-                log " ✦ KeyMint attestation archived"
+                lg "KeyMint attestation archived"
             fi
             if cp -f "$KEYBOX" "$OMK_KEYBOX"; then
-                log " ✦ Attestation loaded to KeyMint"
+                lg "Attestation loaded to KeyMint"
             else
-                log " ✦ ERROR: Failed to copy keybox to KeyMint"
+                lg "ERROR: Failed to copy keybox to KeyMint"
             fi
         fi
     else
-        log " ✦ Oh My KeyMint keybox update is disabled by user"
+        lg "Oh My KeyMint keybox update is disabled by user"
     fi
 fi
 
@@ -365,15 +406,15 @@ if [ -d "$SIM_MODULE" ] && [ ! -f "$SIM_MODULE/disable" ]; then
         if [ -s "$KEYBOX" ] && [ -d "/data/adb/teesim" ]; then
             if [ -s "$SIM_KEY" ]; then
                 cp -f "$SIM_KEY" "$SIM_KEYBACKUP"
-                log " ✦ TEE-SIM attestation archived"
+                lg "TEE-SIM attestation archived"
             fi
             if cp -f "$KEYBOX" "$SIM_KEY"; then
-                log " ✦ Attestation loaded to TEE-SIM"
+                lg "Attestation loaded to TEE-SIM"
             else
-                log " ✦ ERROR: Failed to copy keybox to TEE-SIM"
+                lg "ERROR: Failed to copy keybox to TEE-SIM"
             fi
         fi
     else
-        log " ✦ TEE-SIM keybox update is disabled by user"
+        lg "TEE-SIM keybox update is disabled by user"
     fi
 fi
