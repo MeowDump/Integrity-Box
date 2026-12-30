@@ -1,43 +1,10 @@
 > Keyboxes has been updated.
 > 
-> 24-12-2026 | 03:37 AM (IST)
-> expiring on 02 January 2027
+> 30-12-2026 | 08:54 PM (IST)
+> expiring on 11 January 2027
 > 
 
-# 
-
-### PLAY INTEGRITY FIX STEPS
-
-**Remove all modules (mandatory)**, otherwise good luck wasting your time
-
-Reboot
-
-#### Install the following modules -
-- [Integrity Box](https://github.com/MeowDump/Integrity-Box/releases)
-- [Meow Zygisk](https://github.com/MeowDump/MeowZygisk/releases)
-
-Reboot
-
-- Click on IntegrityBox's action button 
-- Check play integrity
-
-#
-
-### TROUBLESHOOTING 
-
-> If stiil you're unable to pass Play Integrity, then follow these additional steps:
-
-1. Open the Integrity Box Web UI → System Overview → Clear GMS Data → tap Clear Data.
-
-2. Uninstall updates for both Google Play Store and Google Play Services
-(open App Info → tap the three-dot menu in the top-right corner → select Uninstall updates → tap OK)
-
-3. Open Google Play Store → Settings → Check for updates. Wait for the Play Store to finish updating. Google Play Services should update automatically as well.
-
-4. Once the updates are complete, sign in to your Google account again when prompted. Check your notification panel for the sign-in prompt.
-
-5. Finally, check Play Integrity.
-
-##### Strong Integrity should pass after completing these steps.
+# Whatever this year brought, I hope the next one is better for all of us. Keep trying, keep growing, and don't give up on the things you dream of. 
+## Wishing everyone a happy and successful New Year. ❤️
 
 ![Meow](https://raw.githubusercontent.com/MeowDump/Integrity-Box/refs/heads/main/assets/new/meow.png)
